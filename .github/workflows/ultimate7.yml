@@ -48,7 +48,10 @@ jobs:
       - run: npm test
   rust:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
+    # ubuntu-22.04 (glibc 2.35), not 24.04 (glibc 2.39): the optimized anl-gateway
+    # links against the runner's glibc, and a 24.04 build fails to start on
+    # Debian 12 / Ubuntu 22.04 ("weak version GLIBC_2.39 not found").
+    runs-on: ubuntu-22.04
     defaults:
       run:
         working-directory: ultimate7/rust
