@@ -1,0 +1,11 @@
+[package]
+name = "anl-policy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "AgentNetwork.live Ultimate 7.0 — fail-closed policy and execution"
+
+[dependencies]
+anl-core = { path = "../anl-core" }
+serde.workspace = true
+serde_json.workspace = true
