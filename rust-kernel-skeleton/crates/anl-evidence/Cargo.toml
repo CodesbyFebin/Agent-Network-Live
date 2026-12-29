@@ -1,0 +1,13 @@
+[package]
+name = "anl-evidence"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "AgentNetwork.live Ultimate 7.0 — Ed25519 signed receipts, checkpoints, proof bundles"
+
+[dependencies]
+anl-core = { path = "../anl-core" }
+serde.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+ed25519-dalek.workspace = true

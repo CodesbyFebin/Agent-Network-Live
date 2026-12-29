@@ -1,0 +1,13 @@
+[package]
+name = "anl-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "AgentNetwork.live Ultimate 7.0 — canonical JSON, SHA-256, receipts, ledger verification"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+chrono.workspace = true
