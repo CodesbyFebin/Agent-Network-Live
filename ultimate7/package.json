@@ -19,7 +19,8 @@
     "start:edge": "node edge/hosted.mjs",
     "test:legacy": "node --test tests/legacy-parity.test.mjs",
     "test:rocketmq": "node --test --test-name-pattern=\"Actual RocketMQ SDK\" tests/rocketmq-live.mjs",
-    "test:postgres": "node --test tests/postgres-native.mjs"
+    "test:postgres": "node --test tests/postgres-native.mjs",
+    "diff:candidates": "node tools/diff-candidate-zips.mjs"
   },
   "license": "Apache-2.0"
 }
