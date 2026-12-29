@@ -48,4 +48,33 @@ export class AgentNetworkClient {
   if(typeof scope!=='string'||!/^[a-f0-9]{32}$/.test(scope))throw Error('Explicit scope id required');
   return this.command({type:'hunt.run',scope},{expectedRevision,id});
  }
+
+ // RC8: the nine-source stack — catalog, skill lookup, register/review/revoke,
+ // evaluation, plan, route policy and the fenced local event queue.
+ // Every method takes {expectedRevision, id} like command().
+ async stackCatalog(opts){return this.command({type:'stack.catalog'},opts)}
+ async stackSkillLookup(skillId,opts){
+  if(typeof skillId!=='string'||!/^[A-Za-z0-9_.:-]{1,120}$/.test(skillId))throw Error('Explicit skill id required');
+  return this.command({type:'stack.skill.lookup',id:skillId},opts);
+ }
+ async stackRegister({upstream,digest,skillId},opts){
+  if(!hash(digest))throw Error('Exact content digest required');
+  return this.command({type:'stack.register',upstream,digest,skillId},opts);
+ }
+ async stackReview({id,digest,approve},opts){return this.command({type:'stack.review',id,digest,approve:!!approve},opts)}
+ async stackRevoke(id,opts){return this.command({type:'stack.revoke',id},opts)}
+ async stackEvaluate({id,expectedDigest,forbiddenMarker},opts){return this.command({type:'stack.evaluate',id,expectedDigest,forbiddenMarker},opts)}
+ async stackPlan(steps,opts){
+  if(!Array.isArray(steps)||steps.length<1||steps.length>32)throw Error('Expected 1-32 plan steps');
+  return this.command({type:'stack.plan',steps},opts);
+ }
+ async stackRouteSet(hosts,opts){return this.command({type:'stack.route.set',hosts},opts)}
+ async stackRouteCheck({host,port},opts){
+  if(typeof host!=='string'||!host)throw Error('Explicit host required');
+  if(!Number.isSafeInteger(port)||port<1||port>65535)throw Error('Explicit port required');
+  return this.command({type:'stack.route.check',host,port},opts);
+ }
+ async stackEventEnqueue({id,consumer},opts){return this.command({type:'stack.event.enqueue',id,consumer},opts)}
+ async stackEventClaim({id,ttlMs},opts){return this.command({type:'stack.event.claim',id,ttlMs},opts)}
+ async stackEventAck({id,epoch},opts){return this.command({type:'stack.event.ack',id,epoch},opts)}
 }

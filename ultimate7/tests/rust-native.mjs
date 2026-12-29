@@ -313,3 +313,20 @@ test('RC9 broker export is digest-only and epoch-fenced; ordinary local ack cann
  assert.equal((await f.command({type:'stack.event.published',id:ev.id,epoch:lease.epoch+1,payloadDigest:out.payloadDigest,messageId:'invalid-stale'},{token:p.token})).status,409);
  // No fabricated broker success: real SDK send/consume is separately covered by tests/rocketmq-live.mjs.
 });
+
+test('SDK exposes the RC8 stack commands (catalog, skill lookup, route intent)',async t=>{
+ const {AgentNetworkClient}=await import('../sdk/client.mjs');
+ const f=await nativeFixture();t.after(f.close);
+ const sdk=new AgentNetworkClient({origin:f.url,token:f.init.token,tenant:f.init.tenant,keyPin:f.init.keyPin,retained:{count:1,head:f.init.head}});
+ const s1=await sdk.status();
+ const cat=await sdk.stackCatalog({expectedRevision:s1.revision,id:'sdk-stack-catalog'});
+ assert.equal(cat.repositories.length,9);
+ const s2=await sdk.status();
+ const skill=await sdk.stackSkillLookup('360-feedback-system',{expectedRevision:s2.revision,id:'sdk-stack-skill'});
+ assert.equal(skill.executionAllowed,false);assert.equal(skill.status,'metadata-only');
+ const s3=await sdk.status();
+ const route=await sdk.stackRouteCheck({host:'example.com',port:443},{expectedRevision:s3.revision,id:'sdk-stack-route'});
+ assert.equal(route.status,'checked');assert.equal(route.allowedIntent,false);assert.equal(route.networkEffects,0);
+ await assert.rejects(sdk.stackSkillLookup('bad id!',{expectedRevision:s3.revision,id:'sdk-stack-bad'}),/Explicit skill id required/);
+ await assert.rejects(sdk.stackRouteCheck({host:'example.com',port:0},{expectedRevision:s3.revision,id:'sdk-stack-bad2'}),/Explicit port required/);
+});
