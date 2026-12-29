@@ -8,12 +8,18 @@ permissions:
   contents: read
 jobs:
   node:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: ultimate7
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 1
+          persist-credentials: false
+      - run: sha256sum -c ci-source.sha256
+        working-directory: ultimate7
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -21,20 +27,32 @@ jobs:
       - run: npm run test:standalone
       - run: npm test
   rust:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: ultimate7/rust
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 1
+          persist-credentials: false
+      - run: sha256sum -c ci-source.sha256
+        working-directory: ultimate7
       - run: cargo test --all-targets
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: ultimate7
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 1
+          persist-credentials: false
+      - run: sha256sum -c ci-source.sha256
+        working-directory: ultimate7
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
