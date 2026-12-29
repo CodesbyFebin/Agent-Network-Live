@@ -39,3 +39,24 @@ test('Federation CLI real native ledger commitment and independent verification'
  assert.equal(b.ledger.at(-1).body.operation,'task.create');assert.ok(!JSON.stringify(b).includes('private-provider-marker'));
  const denied=spawnSync(process.execPath,[cli,'anp',input,'--commit','https://fixture.invalid'],{env:{...process.env,ANL_TOKEN:f.init.token},encoding:'utf8'});assert.notEqual(denied.status,0);assert.match(denied.stderr,/loopback/);
 });
+
+test('Direct HTTPS federation observation anchors in actual native Rust ledger; independently verified',async t=>{
+ const {createServer}=await import('node:https');
+ const {collect,anchor}=await import('../federation/live.mjs');
+ const f=await nativeFixture();t.after(f.close);
+ const key=join(f.dir,'tls-key.pem'),cert=join(f.dir,'tls-cert.pem');
+ const p=spawnSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',key,'-out',cert,'-days','2','-subj','/CN=127.0.0.1','-addext','subjectAltName=IP:127.0.0.1'],{encoding:'utf8'});assert.equal(p.status,0,p.stderr);
+ const ca=readFileSync(cert),body=readFileSync(resolve('federation/fixtures/anp-description.json'));
+ const tls=createServer({key:readFileSync(key),cert:ca},(_req,res)=>res.writeHead(200,{'Content-Type':'application/ld+json'}).end(body));
+ await new Promise((res,rej)=>{tls.once('error',rej);tls.listen(0,'127.0.0.1',res)});
+ t.after(()=>{tls.closeAllConnections();tls.close()});
+ const observed=await collect('anp','https://127.0.0.1:'+tls.address().port+'/description',{local:true,ca});
+ await assert.rejects(anchor({...observed,observedAt:'2000-01-01T00:00:00.000Z'},f.url,f.init.token),/expired/);
+ assert.equal((await f.status()).revision,0);
+ const receipt=await anchor(observed,f.url,f.init.token);
+ assert.equal((await f.status()).revision,1);
+ assert.match(receipt.observationSha256,/^[a-f0-9]{64}$/);
+ const bundle=ok(await f.request('/api/v1/bundle'));
+ assert.equal(verifyBundle(bundle,f.init.keyPin,f.init.tenant,receipt.head).valid,true);
+ assert.equal(bundle.ledger.at(-1).body.operation,'task.create');
+});
