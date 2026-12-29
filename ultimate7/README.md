@@ -1,27 +1,19 @@
-# AgentNetwork.live — Ultimate 7.0 MAX
-**Proof over Promises.** Local release candidate, not a production-qualified platform.
+# AgentNetwork.live Ultimate 7.0 MAX — native Rust candidate
+Preserves the original 65-view standalone UI, CSS, boot script and assets. For offline use open standalone/AgentNetwork-Live-Ultimate-7.0-MAX-Standalone.html.
 
-## Open and run
+Native local control plane (run these commands at the project root):
 
-1. Offline: open `standalone/AgentNetwork-Live-Ultimate-7.0-MAX-Standalone.html` in a modern browser. Browser-local records and built-ins do not require a server. The old 6.0 file remains in the deliverable for recovery.
-2. Build from source: Python 3, then `npm run build:standalone`.
-3. Local authenticated mode: install Node.js 24 (no npm runtime dependencies).
-   ```sh
-   node server/cli.mjs init data/workspace.sqlite
-   node server/cli.mjs serve data/workspace.sqlite 8787
-   ```
-   Record the initial tenant, key pin and head independently and securely retain the one-time bearer token. Open http://127.0.0.1:8787 and select the Rust/control-plane view to explicitly connect with the bearer. The active server is Node/SQLite, not Rust. Default initial grants expire after 24h; use a fresh grant when needed.
-4. CLI: set `ANL_TOKEN` privately, then `node server/cli.mjs status data/workspace.sqlite`. Use `command` with JSON stdin, e.g. `{"id":"unique-id","expectedRevision":0,"command":{"type":"tool.call","tool":"sha256","pin":"<approved digest from status>","input":"abc"}}`. Use `bundle` to export proof, and `verify bundle.json <key-pin> <tenant> <expected-head>` to independently verify it. Do not store secrets in the repo.
-5. MCP: configure your client to spawn `node server/cli.mjs mcp data/workspace.sqlite` with `ANL_TOKEN` from its secure environment. It exposes only real bounded hash and arithmetic operations, not a network scanner or arbitrary command runner.
+    npm run build:standalone
+    npm run build:native
+    rust/target/debug/anl-gateway init data/workspace.sqlite
+    rust/target/debug/anl-gateway serve data/workspace.sqlite 8787
 
-## Test
-```sh
-npm run build:standalone
-npm run test:standalone
-npm test
-cd rust && cargo test --all-targets
-```
-The last command requires a Rust toolchain and dependencies; the crate is not wired into the server. For browser smoke run `npm install --no-save playwright`, `npx playwright install chromium firefox webkit`, then `node tests/browser.mjs`. These hosted gates are not locally confirmed.
+Windows uses rust/target/debug/anl-gateway.exe. Rust/cargo and Python 3 needed for source builds. Node 24 needed for JS tests and optional compatibility server only. The runtime executable itself does not invoke Node.
 
-## Scope and boundaries
-The 6.0 UI design, boot images, boot script and CSS are byte-identical. 65 routes and all original browser modules are retained. The authenticated local server adds a separate authority, not an automatic sync of a browser-local workspace. The local fallback remains owner-editable. Signed receipts and pinned checkpoint verification are real; an externally retained current pin/head is required for independent trust and rollback detection. SQLite is local, not HA PostgreSQL; the signing key is a private file, not HSM. Queued payloads are local plaintext until completion/cancellation (do not send secrets); exported bundles contain digests and results, not raw queued inputs. Process isolation, actual external connector runs, production deploy, native signed distributions, external key custody, enterprise SSO, mobile app and parity with all old rules are not qualified. Existing lab/reference features are still explicitly labeled when simulated. No claim of live third-party attack or production operation.
+Connect explicitly from the Rust view at http://127.0.0.1:8787 using the token from initialization. Keep the public key pin and head independently. The gateway is intentionally loopback-only, not a publicly exposed production server. Avoid putting credentials or sensitive text in commands. Token and key files must not be shared. For existing Node DBs, retain a backup; the native runtime reads the current ledger and signer. Existing key and signer are not rotated on migration. New queued payloads encrypted; old plaintext records are not retroactively encrypted. Do not switch back to Node while Rust-encrypted queued jobs are pending.
+
+Commands: init, serve, status, command (JSON stdin), bundle, verify bundle.json keyPin tenant [head], mcp (stdio); authenticated CLI uses ANL_TOKEN. Native hash and arithmetic only, no arbitrary shell/network access. Deployment gate records intent only. To launch Node explicitly: npm run start:compat.
+
+Tests: npm test; npm run test:standalone; cargo test --manifest-path rust/Cargo.toml --all-targets; npm run test:native (build native first); ANL_BROWSER_NATIVE=1 node tests/browser.mjs (requires installed Playwright).
+
+Read docs/NATIVE-AUTHORITY-RC2.md and evidence/ before release. No unrestricted production certification or signed platform distributions claimed.

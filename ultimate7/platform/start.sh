@@ -1,4 +1,8 @@
-#!/usr/bin/env sh
+#!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-node server/cli.mjs serve "${1:-data/workspace.sqlite}" "${2:-8787}"
+DB="${ANL_DB:-data/workspace.sqlite}"
+PORT="${ANL_PORT:-8787}"
+BIN="${ANL_RUST_BIN:-rust/target/debug/anl-gateway}"
+if [ ! -x "$BIN" ]; then cargo build --manifest-path rust/Cargo.toml --bin anl-gateway; fi
+exec "$BIN" serve "$DB" "$PORT"

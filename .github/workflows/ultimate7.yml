@@ -80,6 +80,14 @@ jobs:
       - run: sha256sum -c ci-source.sha256
         working-directory: ultimate7
       - run: cargo test --all-targets
+      - run: cargo build --bin anl-gateway
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run build:standalone
+        working-directory: ultimate7
+      - run: node --test tests/rust-native.mjs
+        working-directory: ultimate7
   browser:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
@@ -119,4 +127,5 @@ jobs:
       - run: npm run build:standalone
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium firefox webkit
-      - run: node tests/browser.mjs
+      - run: cargo build --manifest-path rust/Cargo.toml --bin anl-gateway
+      - run: ANL_BROWSER_NATIVE=1 node tests/browser.mjs
