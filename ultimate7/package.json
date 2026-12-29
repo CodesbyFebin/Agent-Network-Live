@@ -1,13 +1,13 @@
 {
   "name": "agentnetwork-live",
-  "version": "7.0.0-rc.4",
+  "version": "7.0.0-rc.4-hostinger.1",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "start": "cargo run --manifest-path rust/Cargo.toml --bin anl-gateway -- serve",
+    "start": "node hostinger-launch.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:standalone": "node standalone/test.mjs standalone/AgentNetwork-Live-Ultimate-7.0-MAX-Standalone.html",
     "build:standalone": "python3 standalone/bundle.py standalone/AgentNetwork-Live-Ultimate-7.0-MAX-Standalone.html",
@@ -15,7 +15,9 @@
     "build:native": "cargo build --manifest-path rust/Cargo.toml --bin anl-gateway",
     "test:native": "node --test tests/rust-native.mjs",
     "inspect:federation": "node federation/inspect.mjs",
-    "collect:federation": "node federation/live.mjs"
+    "collect:federation": "node federation/live.mjs",
+    "start:native": "cargo run --manifest-path rust/Cargo.toml --bin anl-gateway -- serve",
+    "build": "node hostinger-build.mjs"
   },
   "license": "Apache-2.0"
 }
