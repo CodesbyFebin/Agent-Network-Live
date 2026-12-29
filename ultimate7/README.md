@@ -26,3 +26,7 @@ Network → Open federation inspector in the existing Rust control-plane view. I
 ## RC4 live edge intake
 
 See [RC4–RC11 edge qualification](docs/RC4-RC11-EDGE-QUALIFICATION.md). Run `npm run collect:federation -- --help` on an authorized edge host. The native runtime remains unchanged.
+
+## RC5 hosted native edge
+
+See [RC5–RC11 hosted-edge qualification](docs/RC5-RC11-HOSTED-EDGE.md). Operator-only provisioned runtime; mandatory independent checkpoint and executable pins required. The public RC4 frontend is not switched until real external readiness gates pass.
