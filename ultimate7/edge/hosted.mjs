@@ -4,6 +4,7 @@ import {createServer,request} from 'node:http';
 import {spawn,execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {createHash} from 'node:crypto';
+import {createReadStream} from 'node:fs';
 import {readFile,stat,lstat,realpath,mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {resolve,isAbsolute,relative,join,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -11,6 +12,7 @@ import {once} from 'node:events';
 const exec=promisify(execFile),MAX_REQ=512*1024,MAX_RES=8*1024*1024;
 const EXPECTED_UI='acec8ff42feb94e5e1e46d8b8944e6c08deb59e8a8992246172072c493282faf';
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const MAX_NATIVE=128*1024*1024;
 const sha=b=>createHash('sha256').update(b).digest('hex'),isHash=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s);
 const requireTrue=(b,m)=>{if(!b)throw Error(m)};
 const bearer=/^anl7_[A-Za-z0-9_-]{43}$/;
@@ -23,6 +25,7 @@ async function checked(path,{privateFile=false,dir=false,max=MAX_RES}={}){
  if(!dir)requireTrue(st.size<=max,'File size budget exceeded');
  return st;
 }
+async function fileDigest(path,max){const h=createHash('sha256');let n=0;for await(const b of createReadStream(path)){n+=b.length;requireTrue(n<=max,'Executable size budget exceeded');h.update(b)}return h.digest('hex')}
 async function privateRead(path,max){await checked(path,{privateFile:true,max});const b=await readFile(path);requireTrue(b.length<=max,'File size budget exceeded');return b}
 function parsedOrigin(s){
  let u;try{u=new URL(s)}catch{throw Error('Explicit HTTPS origin required')}
@@ -89,7 +92,7 @@ export async function startEdge({binary,binarySha,dataDir,trustPath,trustSha,tok
  const publicOrigin=parsedOrigin(origin);
  requireTrue(listenHost==='127.0.0.1'||listenHost==='0.0.0.0','Invalid listen host');
  requireTrue(Number.isInteger(listenPort)&&listenPort>=0&&listenPort<=65535,'Invalid HTTP port');
- const bs=await checked(binary,{max:20*1024*1024});requireTrue((bs.mode&0o022)===0&&(bs.mode&0o111)!==0&&isHash(binarySha)&&sha(await readFile(binary))===binarySha,'Pinned executable validation failed');
+ const bs=await checked(binary,{max:MAX_NATIVE});requireTrue((bs.mode&0o022)===0&&(bs.mode&0o111)!==0&&isHash(binarySha)&&await fileDigest(binary,MAX_NATIVE)===binarySha,'Pinned executable validation failed');
  await checked(dataDir,{privateFile:true,dir:true});requireTrue(!below(ROOT,dataDir)&&!below(dataDir,ROOT),'Data directory must be separate from application files');
  requireTrue(below(dataDir,trustPath)&&below(dataDir,tokenPath)&&trustPath!==tokenPath,'Trust and token files must be inside private data directory');
  const db=join(dataDir,'workspace.sqlite');await checked(db,{privateFile:true,max:2*1024*1024*1024});await checked(db+'.ed25519.pem',{privateFile:true,max:8192});
