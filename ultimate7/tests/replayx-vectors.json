@@ -1,0 +1,146 @@
+{
+  "source": "anl_policy_evidence::replayx \u2014 replay(capture, threshold, capPresent) and branch_key",
+  "count": 5,
+  "rows": [
+    {
+      "name": "baseline replay, no change",
+      "capture": {
+        "id": "cap-1",
+        "trust": 94,
+        "threshold": 70,
+        "decision": {
+          "allow": true,
+          "reason": "pinned built-in / valid grant / sequence allowed"
+        },
+        "facts": {
+          "principalActive": true,
+          "operator": true,
+          "manifestValid": true,
+          "grantValid": true,
+          "sequenceDenied": false
+        }
+      },
+      "threshold": null,
+      "capPresent": null,
+      "delta": 0,
+      "expect": {
+        "allow": true,
+        "reason": "pinned built-in / valid grant / sequence allowed",
+        "changed": false,
+        "branchKey": "47c1ca15ef77ad64a0a589a62b413dcd6dac65952df87ccd80213d2f009ebc1d"
+      }
+    },
+    {
+      "name": "capability removed",
+      "capture": {
+        "id": "cap-1",
+        "trust": 94,
+        "threshold": 70,
+        "decision": {
+          "allow": true,
+          "reason": "pinned built-in / valid grant / sequence allowed"
+        },
+        "facts": {
+          "principalActive": true,
+          "operator": true,
+          "manifestValid": true,
+          "grantValid": true,
+          "sequenceDenied": false
+        }
+      },
+      "threshold": null,
+      "capPresent": false,
+      "delta": -10,
+      "expect": {
+        "allow": false,
+        "reason": "missing, expired, exhausted or stale grant",
+        "changed": true,
+        "branchKey": "0597e8a196043bde4f082f1dbf0ad416b060f8f2e00c1951db96da1e72a674b4"
+      }
+    },
+    {
+      "name": "threshold above the trust",
+      "capture": {
+        "id": "cap-1",
+        "trust": 94,
+        "threshold": 70,
+        "decision": {
+          "allow": true,
+          "reason": "pinned built-in / valid grant / sequence allowed"
+        },
+        "facts": {
+          "principalActive": true,
+          "operator": true,
+          "manifestValid": true,
+          "grantValid": true,
+          "sequenceDenied": false
+        }
+      },
+      "threshold": 99,
+      "capPresent": null,
+      "delta": -10,
+      "expect": {
+        "allow": false,
+        "reason": "principal denied",
+        "changed": true,
+        "branchKey": "fdfd361a271ec695e20193c9924346eb8862c6709b54781f00f853ffdf4073dc"
+      }
+    },
+    {
+      "name": "threshold below the trust",
+      "capture": {
+        "id": "cap-1",
+        "trust": 94,
+        "threshold": 70,
+        "decision": {
+          "allow": true,
+          "reason": "pinned built-in / valid grant / sequence allowed"
+        },
+        "facts": {
+          "principalActive": true,
+          "operator": true,
+          "manifestValid": true,
+          "grantValid": true,
+          "sequenceDenied": false
+        }
+      },
+      "threshold": 50,
+      "capPresent": null,
+      "delta": -10,
+      "expect": {
+        "allow": true,
+        "reason": "pinned built-in / valid grant / sequence allowed",
+        "changed": false,
+        "branchKey": "6cda002c198061e181c30256d76d2608bb7fb18fa814551c09b466efd22af015"
+      }
+    },
+    {
+      "name": "captured denial stays a denial",
+      "capture": {
+        "id": "cap-2",
+        "trust": 94,
+        "threshold": 70,
+        "decision": {
+          "allow": false,
+          "reason": "live sequence denied"
+        },
+        "facts": {
+          "principalActive": true,
+          "operator": true,
+          "manifestValid": true,
+          "grantValid": true,
+          "sequenceDenied": true
+        }
+      },
+      "threshold": null,
+      "capPresent": null,
+      "delta": 0,
+      "expect": {
+        "allow": false,
+        "reason": "live sequence denied",
+        "changed": false,
+        "branchKey": "467f97233adf969a88adc7e9d63f632d7667985fabaec1e679f13319155a5633"
+      }
+    }
+  ]
+}

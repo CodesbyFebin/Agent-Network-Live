@@ -1,0 +1,26 @@
+{
+  "protocolType": "ANP",
+  "protocolVersion": "1.0.0",
+  "type": "AgentDescription",
+  "url": "https://fixture.example.invalid/agent/ad.json",
+  "name": "Federation Test Agent",
+  "did": "did:web:fixture.example.invalid",
+  "description": "Synthetic conformance fixture; not a real agent or reachable endpoint.",
+  "interfaces": [
+    {
+      "type": "StructuredInterface",
+      "url": "https://fixture.example.invalid/agent/interface.json"
+    },
+    {
+      "type": "StructuredInterface",
+      "url": "https://fixture.example.invalid/agent/schema.json"
+    },
+    {
+      "type": "NaturalLanguageInterface",
+      "url": "https://fixture.example.invalid/agent/text.json"
+    }
+  ],
+  "owner": {
+    "name": "private-provider-marker"
+  }
+}

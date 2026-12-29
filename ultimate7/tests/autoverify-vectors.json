@@ -1,0 +1,101 @@
+{
+  "source": "anl_policy_evidence::autoverify::verify \u2014 digest = sha256(canonical JSON)",
+  "count": 5,
+  "rows": [
+    {
+      "name": "all four checks pass",
+      "spec": "Verify the receipt chain and seal the task.",
+      "repo": {
+        "id": "repo-1",
+        "name": "reference-workspace",
+        "head": "0000"
+      },
+      "vector": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "chainOk": true,
+      "minSpec": 20,
+      "expect": {
+        "score": 1.0,
+        "passed": true,
+        "digest": "65364a2226b3174a434d4e383dda66d6b1f40dc6a20abfdd12a83f84b37a5d23",
+        "failed": []
+      }
+    },
+    {
+      "name": "short spec fails the first check",
+      "spec": "short",
+      "repo": {
+        "id": "repo-1",
+        "name": "reference-workspace",
+        "head": "0000"
+      },
+      "vector": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "chainOk": true,
+      "minSpec": 20,
+      "expect": {
+        "score": 0.75,
+        "passed": false,
+        "digest": "32d12e5f1b554116335852ca1313a12b368349c3576b92ac7dd63dfdac0277ec",
+        "failed": [
+          "Spec length"
+        ]
+      }
+    },
+    {
+      "name": "missing repo and a wrong vector",
+      "spec": "Verify the receipt chain and seal the task.",
+      "repo": null,
+      "vector": "deadbeef",
+      "chainOk": true,
+      "minSpec": 20,
+      "expect": {
+        "score": 0.5,
+        "passed": false,
+        "digest": "6c1df1cb203ad37dfccdee60171904cdc973e72d5feda00123204e1bb8ce9733",
+        "failed": [
+          "Repository present",
+          "SHA-256 vector"
+        ]
+      }
+    },
+    {
+      "name": "a broken receipt chain",
+      "spec": "Verify the receipt chain and seal the task.",
+      "repo": {
+        "id": "repo-1",
+        "name": "reference-workspace",
+        "head": "0000"
+      },
+      "vector": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "chainOk": false,
+      "minSpec": 20,
+      "expect": {
+        "score": 0.75,
+        "passed": false,
+        "digest": "1c73ddf35649865555ed2c9331bf17a64b57d3ee0f918fd9b08dfbcb4331f0ce",
+        "failed": [
+          "Receipt chain"
+        ]
+      }
+    },
+    {
+      "name": "a higher minSpec fails the spec check",
+      "spec": "Verify the receipt chain and seal the task.",
+      "repo": {
+        "id": "repo-1",
+        "name": "reference-workspace",
+        "head": "0000"
+      },
+      "vector": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "chainOk": true,
+      "minSpec": 60,
+      "expect": {
+        "score": 0.75,
+        "passed": false,
+        "digest": "5a391b2bb16c4ed2be6c6a481698be8280166636f88da1c5cd8ac86be62ba5e3",
+        "failed": [
+          "Spec length"
+        ]
+      }
+    }
+  ]
+}

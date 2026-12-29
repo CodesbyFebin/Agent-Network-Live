@@ -1,0 +1,167 @@
+{
+  "source": "anl_policy_evidence::bugython::check_scope",
+  "count": 8,
+  "rows": [
+    {
+      "name": "a fresh scope allows the hunt",
+      "scope": {
+        "id": "scope-1",
+        "program": "lab-audit",
+        "kind": "reference-workspace",
+        "target": "workspace:ws-1",
+        "expiresAt": 1900000000000,
+        "used": false
+      },
+      "program": "lab-audit",
+      "target": "workspace:ws-1",
+      "now": 1800000000000,
+      "expect": {
+        "allow": true,
+        "reason": "Authorized scope for this program, target and time",
+        "checks": []
+      }
+    },
+    {
+      "name": "no scope is a deny",
+      "scope": null,
+      "program": "lab-audit",
+      "target": "workspace:ws-1",
+      "now": 1800000000000,
+      "expect": {
+        "allow": false,
+        "reason": "Missing authorized scope",
+        "checks": [
+          "Missing authorized scope"
+        ]
+      }
+    },
+    {
+      "name": "an expired scope is denied",
+      "scope": {
+        "id": "scope-1",
+        "program": "lab-audit",
+        "kind": "reference-workspace",
+        "target": "workspace:ws-1",
+        "expiresAt": 1799999999999,
+        "used": false
+      },
+      "program": "lab-audit",
+      "target": "workspace:ws-1",
+      "now": 1800000000000,
+      "expect": {
+        "allow": false,
+        "reason": "Scope expired",
+        "checks": [
+          "Scope expired"
+        ]
+      }
+    },
+    {
+      "name": "a used scope is denied",
+      "scope": {
+        "id": "scope-1",
+        "program": "lab-audit",
+        "kind": "reference-workspace",
+        "target": "workspace:ws-1",
+        "expiresAt": 1900000000000,
+        "used": true
+      },
+      "program": "lab-audit",
+      "target": "workspace:ws-1",
+      "now": 1800000000000,
+      "expect": {
+        "allow": false,
+        "reason": "Scope already used",
+        "checks": [
+          "Scope already used"
+        ]
+      }
+    },
+    {
+      "name": "another program is denied",
+      "scope": {
+        "id": "scope-1",
+        "program": "lab-audit",
+        "kind": "reference-workspace",
+        "target": "workspace:ws-1",
+        "expiresAt": 1900000000000,
+        "used": false
+      },
+      "program": "other-program",
+      "target": "workspace:ws-1",
+      "now": 1800000000000,
+      "expect": {
+        "allow": false,
+        "reason": "Scope belongs to another program",
+        "checks": [
+          "Scope belongs to another program"
+        ]
+      }
+    },
+    {
+      "name": "another target is denied",
+      "scope": {
+        "id": "scope-1",
+        "program": "lab-audit",
+        "kind": "reference-workspace",
+        "target": "workspace:ws-1",
+        "expiresAt": 1900000000000,
+        "used": false
+      },
+      "program": "lab-audit",
+      "target": "workspace:ws-2",
+      "now": 1800000000000,
+      "expect": {
+        "allow": false,
+        "reason": "Scope target mismatch",
+        "checks": [
+          "Scope target mismatch"
+        ]
+      }
+    },
+    {
+      "name": "an unknown scope kind is denied",
+      "scope": {
+        "id": "scope-1",
+        "program": "lab-audit",
+        "kind": "network-scan",
+        "target": "workspace:ws-1",
+        "expiresAt": 1900000000000,
+        "used": false
+      },
+      "program": "lab-audit",
+      "target": "workspace:ws-1",
+      "now": 1800000000000,
+      "expect": {
+        "allow": false,
+        "reason": "Unknown scope kind",
+        "checks": [
+          "Unknown scope kind"
+        ]
+      }
+    },
+    {
+      "name": "three failures report in check order",
+      "scope": {
+        "id": "scope-1",
+        "program": "other-program",
+        "kind": "reference-workspace",
+        "target": "workspace:ws-1",
+        "expiresAt": 1799999999999,
+        "used": true
+      },
+      "program": "lab-audit",
+      "target": "workspace:ws-1",
+      "now": 1800000000000,
+      "expect": {
+        "allow": false,
+        "reason": "Scope belongs to another program",
+        "checks": [
+          "Scope belongs to another program",
+          "Scope expired",
+          "Scope already used"
+        ]
+      }
+    }
+  ]
+}

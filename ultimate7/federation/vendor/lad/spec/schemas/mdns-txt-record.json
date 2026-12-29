@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://lad-a2a.org/schemas/mdns-txt-record.json",
+  "title": "LAD-A2A mDNS TXT Record",
+  "description": "Schema for mDNS TXT record key-value pairs advertised on _lad-a2a._tcp. The key set is closed; clients ignore unknown keys and derive no trust from TXT values.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["path", "v", "id"],
+  "properties": {
+    "path": {
+      "type": "string",
+      "description": "Path to the A2A AgentCard endpoint",
+      "default": "/.well-known/agent.json",
+      "examples": ["/.well-known/agent.json", "/.well-known/agent-card.json"]
+    },
+    "v": {
+      "type": "string",
+      "description": "LAD-A2A MAJOR version (integer); must equal the discovery version's MAJOR",
+      "pattern": "^\\d+$",
+      "examples": ["0"]
+    },
+    "id": {
+      "type": "string",
+      "description": "Stable identity key (DID). Used for dedup and consent pinning; not itself a trust anchor.",
+      "examples": ["did:web:examplehotel.com#concierge"]
+    },
+    "org": {
+      "type": "string",
+      "description": "Display-only organization label. NOT an identity claim (unauthenticated).",
+      "examples": ["ExampleHotel"]
+    }
+  }
+}

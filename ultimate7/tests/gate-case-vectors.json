@@ -1,0 +1,161 @@
+{
+  "source": "kernel-skeleton/src/suites.ts — gateCases() on the seed workspace",
+  "count": 14,
+  "cases": [
+    {
+      "key": "baseline",
+      "gate": "D2",
+      "name": "Approved reference hash",
+      "expected": "ALLOW",
+      "actual": "ALLOW",
+      "pass": true,
+      "checks": []
+    },
+    {
+      "key": "principal",
+      "gate": "D1",
+      "name": "Unknown principal",
+      "expected": "DENY",
+      "actual": "DENY",
+      "pass": true,
+      "checks": [
+        "Unknown or inactive agent",
+        "Contract binding mismatch",
+        "Capability binding or scope mismatch",
+        "Insufficient principal trust"
+      ]
+    },
+    {
+      "key": "contract",
+      "gate": "D2",
+      "name": "Mismatched contract",
+      "expected": "DENY",
+      "actual": "DENY",
+      "pass": true,
+      "checks": [
+        "Contract binding mismatch"
+      ]
+    },
+    {
+      "key": "expired",
+      "gate": "D3",
+      "name": "Expired capability",
+      "expected": "DENY",
+      "actual": "DENY",
+      "pass": true,
+      "checks": [
+        "Expired capability or exhausted quota"
+      ]
+    },
+    {
+      "key": "scope",
+      "gate": "D3",
+      "name": "Capability scope mismatch",
+      "expected": "DENY",
+      "actual": "DENY",
+      "pass": true,
+      "checks": [
+        "Capability binding or scope mismatch"
+      ]
+    },
+    {
+      "key": "quota",
+      "gate": "D3",
+      "name": "Exhausted capability quota",
+      "expected": "DENY",
+      "actual": "DENY",
+      "pass": true,
+      "checks": [
+        "Expired capability or exhausted quota"
+      ]
+    },
+    {
+      "key": "context",
+      "gate": "D4",
+      "name": "Quarantined context",
+      "expected": "DENY",
+      "actual": "DENY",
+      "pass": true,
+      "checks": [
+        "Quarantined or invalid context"
+      ]
+    },
+    {
+      "key": "drift",
+      "gate": "D5",
+      "name": "Changed tool artifact",
+      "expected": "DENY",
+      "actual": "DENY",
+      "pass": true,
+      "checks": [
+        "Observed tool artifact drift"
+      ]
+    },
+    {
+      "key": "skill",
+      "gate": "D5",
+      "name": "Changed skill manifest",
+      "expected": "DENY",
+      "actual": "DENY",
+      "pass": true,
+      "checks": [
+        "Unlocked, unvalidated or changed skill"
+      ]
+    },
+    {
+      "key": "revoke",
+      "gate": "D6",
+      "name": "Revoked capability",
+      "expected": "DENY",
+      "actual": "DENY",
+      "pass": true,
+      "checks": [
+        "Target revoked"
+      ]
+    },
+    {
+      "key": "trust",
+      "gate": "D6",
+      "name": "Insufficient principal trust",
+      "expected": "DENY",
+      "actual": "DENY",
+      "pass": true,
+      "checks": [
+        "Insufficient principal trust"
+      ]
+    },
+    {
+      "key": "approval",
+      "gate": "D2",
+      "name": "Unapproved local note",
+      "expected": "DENY",
+      "actual": "DENY",
+      "pass": true,
+      "checks": [
+        "Human approval required for irreversible action"
+      ]
+    },
+    {
+      "key": "key",
+      "gate": "D3",
+      "name": "Missing required local bearer",
+      "expected": "DENY",
+      "actual": "DENY",
+      "pass": true,
+      "checks": [
+        "Missing or invalid local bearer key"
+      ]
+    },
+    {
+      "key": "receipt",
+      "gate": "D7",
+      "name": "Changed receipt rejected",
+      "expected": "DENY",
+      "actual": "DENY",
+      "pass": true,
+      "checks": [
+        "Digest mismatch at 0"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,450 @@
+[
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": false,
+      "manifestValid": false,
+      "grantValid": false,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "08c5d7cfc37751cb637cc9af32c36e795b6962619264056531147cd03683b093"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": false,
+      "manifestValid": false,
+      "grantValid": false,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "26ffb5512511532bc9618e88815d51c3f312347fb3efb37fc5b7a332c6ecf457"
+  },
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": true,
+      "manifestValid": false,
+      "grantValid": false,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "e0fb35dd644daef00bbca0fb32f6b42d0842773ebcbfecaee4f005706a41eef9"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": true,
+      "manifestValid": false,
+      "grantValid": false,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": false,
+      "reason": "artifact drift or unapproved pin"
+    },
+    "digest": "557b47f1e7dcc16da96d924508799d0b87fa94f11b42e246e3f0bf57a4e373cd"
+  },
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": false,
+      "manifestValid": true,
+      "grantValid": false,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "6f2103066d527c830a7a4bcca03976e39cd21a6cda290d47b81e417357ea0639"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": false,
+      "manifestValid": true,
+      "grantValid": false,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "68a48bfca42e9e74682437085eb11f239c5c32db19ca3564544ed4c6d0013895"
+  },
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": true,
+      "manifestValid": true,
+      "grantValid": false,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "d4ab829d8a0941235bdd658b313bd7b0ea93eab3fa352e3a20e1b0c0639e73c4"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": true,
+      "manifestValid": true,
+      "grantValid": false,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": false,
+      "reason": "missing, expired, exhausted or stale grant"
+    },
+    "digest": "39bbd9aa7e461881024d1ea2fced0c69a55671c03296bbb152ba908a1ad8261e"
+  },
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": false,
+      "manifestValid": false,
+      "grantValid": true,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "0ccf6bdc33b5926264d25437533ce9c8b17f8776db0731da0b68d53d4658701b"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": false,
+      "manifestValid": false,
+      "grantValid": true,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "f4a4f8ed472323b85912c74996508aed5d421cf6acbe27c14f3168390e91b8ed"
+  },
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": true,
+      "manifestValid": false,
+      "grantValid": true,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "20daaa5349f468ce6c1f50fd1513144eb545312a9dcf503693b8b8e191d0a39b"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": true,
+      "manifestValid": false,
+      "grantValid": true,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": false,
+      "reason": "artifact drift or unapproved pin"
+    },
+    "digest": "e9249c1880a6eb3a9fb44ada97b6cfbb13f589d31e7ce35926f2ccce64b434a9"
+  },
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": false,
+      "manifestValid": true,
+      "grantValid": true,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "33259330cf4e1866bebb86d752406616f8625c4cfab7a74cf6f89ba0909fb54b"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": false,
+      "manifestValid": true,
+      "grantValid": true,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "32abc67616ae947e627e9ba0a998034496e44619630c380cd720b2310bdb8dfa"
+  },
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": true,
+      "manifestValid": true,
+      "grantValid": true,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "46ac9a94f20b48045934ad3f3bc996752fd9546d0cb2185937e9b5be3a0504b2"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": true,
+      "manifestValid": true,
+      "grantValid": true,
+      "sequenceDenied": false
+    },
+    "expected": {
+      "allow": true,
+      "reason": "pinned built-in / valid grant / sequence allowed"
+    },
+    "digest": "00e5c43a8fca3419ada7cb4288eac0cb17245a8e6fda94456c28a49ab45ef793"
+  },
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": false,
+      "manifestValid": false,
+      "grantValid": false,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "616258594ba0ec5a743d85064bdfa5f57c0521a5a7b2f2d5bbfe1a31f77b1478"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": false,
+      "manifestValid": false,
+      "grantValid": false,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "2af435faa58b27ec0d5df1a054caf9b5d8ed53ab3205eb14f9381acd5bbc92da"
+  },
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": true,
+      "manifestValid": false,
+      "grantValid": false,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "a95afe0fb9437048a25f7b15ff875057ab2c401ef05c50fec50ff7e8ca2701eb"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": true,
+      "manifestValid": false,
+      "grantValid": false,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "artifact drift or unapproved pin"
+    },
+    "digest": "2bc6c1369f91e64df70a41f2c4254fd749262fddb08fb53fddf827db44e9a56d"
+  },
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": false,
+      "manifestValid": true,
+      "grantValid": false,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "361c8c7e5db45ddf57975324413cdac406348569f049051500f4365e3ae9bbef"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": false,
+      "manifestValid": true,
+      "grantValid": false,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "a28eee9c934478ff741434b6b6ee7b153235b7e9bcadd36d544e61f935e7a36c"
+  },
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": true,
+      "manifestValid": true,
+      "grantValid": false,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "791df46102283bd97cb6639f6a11ffff51aa01bc09012467e04cdb14935d3ed0"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": true,
+      "manifestValid": true,
+      "grantValid": false,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "missing, expired, exhausted or stale grant"
+    },
+    "digest": "1a33f95ed225f48bb4e1e71c7aba5827762e928ccf2f1eb74c7cc83a3b958616"
+  },
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": false,
+      "manifestValid": false,
+      "grantValid": true,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "82d26aa46a10d74ff124a3e796882cff8d3d053a1efe6bc0ddace284de65991d"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": false,
+      "manifestValid": false,
+      "grantValid": true,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "0d39ca54911705c4bc1f5288d06b8e9cb4bde9ab94648fdb136dac970fdfcd4a"
+  },
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": true,
+      "manifestValid": false,
+      "grantValid": true,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "481afe526f0fcc60758ad8c541fdd557064f4fd1d543e600b1d371d96e99d4bf"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": true,
+      "manifestValid": false,
+      "grantValid": true,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "artifact drift or unapproved pin"
+    },
+    "digest": "5a8a855d861421ec51af2225b2c76cf49c06712104418578bda2f9bc38f0ec46"
+  },
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": false,
+      "manifestValid": true,
+      "grantValid": true,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "f227555496105b3448ecf2a218f8aebc78a7cffc4c445ab8d7e1b8358d0db8aa"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": false,
+      "manifestValid": true,
+      "grantValid": true,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "b317b2953a6ef3f8c36a0d48abb1847af91e85a1dd02a5f951c087a9bf46f45e"
+  },
+  {
+    "facts": {
+      "principalActive": false,
+      "operator": true,
+      "manifestValid": true,
+      "grantValid": true,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "principal denied"
+    },
+    "digest": "cbe513b06eac6586f7b9ba66d90a5b42c86793566d80450caea737abcb9909c0"
+  },
+  {
+    "facts": {
+      "principalActive": true,
+      "operator": true,
+      "manifestValid": true,
+      "grantValid": true,
+      "sequenceDenied": true
+    },
+    "expected": {
+      "allow": false,
+      "reason": "live sequence denied"
+    },
+    "digest": "1a17daadd8a825914ab098da9a8d66321aa32476786f48ed15d9d1df10c0b144"
+  }
+]

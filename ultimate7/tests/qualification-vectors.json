@@ -1,0 +1,38 @@
+{
+  "source": "kernel-skeleton/src/suites.ts — qualificationSuite(seed())",
+  "count": 8,
+  "checks": [
+    {
+      "name": "SHA-256 empty vector (pure-JS fallback)",
+      "pass": true
+    },
+    {
+      "name": "SHA-256 \"abc\" vector (pure-JS fallback)",
+      "pass": true
+    },
+    {
+      "name": "Empty ledger rejected",
+      "pass": true
+    },
+    {
+      "name": "Incomplete receipt rejected",
+      "pass": true
+    },
+    {
+      "name": "Malformed threshold rejected (fail-closed)",
+      "pass": true
+    },
+    {
+      "name": "Capability mismatch denied",
+      "pass": true
+    },
+    {
+      "name": "Tampered receipt detected",
+      "pass": true
+    },
+    {
+      "name": "Valid receipt accepted",
+      "pass": true
+    }
+  ]
+}

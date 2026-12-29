@@ -1,0 +1,317 @@
+name: Ultimate 7 candidate qualification
+on:
+  push:
+    branches: ['qualification/ultimate-7-max-rc1']
+  pull_request:
+    paths: ['ultimate7/**', '.github/workflows/ultimate7.yml']
+permissions:
+  contents: read
+jobs:
+  node:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ultimate7
+    steps:
+      - name: Exact-head checkout (SHA-256 or SHA-1)
+        working-directory: .
+        shell: bash
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git check-ref-format "refs/heads/$BRANCH"
+          case "${#EXPECTED}" in
+            64) format=sha256 ;;
+            40) format=sha1 ;;
+            *) exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "refs/heads/$BRANCH"
+          unset GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_0 GIT_CONFIG_COUNT GH_TOKEN
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          git checkout --detach FETCH_HEAD
+      - run: sha256sum -c ci-source.sha256
+        working-directory: ultimate7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run build:standalone
+      - run: npm run test:standalone
+      - run: npm test
+  rust:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    # ubuntu-22.04 (glibc 2.35), not 24.04 (glibc 2.39): the optimized anl-gateway
+    # links against the runner's glibc, and a 24.04 build fails to start on
+    # Debian 12 / Ubuntu 22.04 ("weak version GLIBC_2.39 not found").
+    runs-on: ubuntu-22.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: anl_ci
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: anl_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U anl_ci -d anl_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    defaults:
+      run:
+        working-directory: ultimate7/rust
+    steps:
+      - name: Exact-head checkout (SHA-256 or SHA-1)
+        working-directory: .
+        shell: bash
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git check-ref-format "refs/heads/$BRANCH"
+          case "${#EXPECTED}" in
+            64) format=sha256 ;;
+            40) format=sha1 ;;
+            *) exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "refs/heads/$BRANCH"
+          unset GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_0 GIT_CONFIG_COUNT GH_TOKEN
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          git checkout --detach FETCH_HEAD
+      - run: sha256sum -c ci-source.sha256
+        working-directory: ultimate7
+      - run: cargo test --all-targets
+      - run: cargo build --bin anl-gateway
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run build:standalone
+        working-directory: ultimate7
+      - run: node --test tests/rust-native.mjs
+        working-directory: ultimate7
+      - name: Actual fixed mutually authenticated TLS tunnel
+        working-directory: ultimate7
+        run: node --test --test-name-pattern='Actual fixed mTLS' tests/linker-tunnel.mjs
+      - name: Qualify actual PostgreSQL checkpoint replica
+        working-directory: ultimate7
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGDATABASE: anl_ci
+          PGUSER: anl_ci
+          PGPASSWORD: local_ci_only
+        run: |
+          command -v psql
+          psql -X -Atc 'SHOW server_version'
+          node --test tests/postgres-native.mjs
+      - name: Build optimized native binary
+        run: cargo build --release --locked --bin anl-gateway
+      - name: Qualify published native executable
+        working-directory: ultimate7
+        run: ANL_RUST_BIN=rust/target/release/anl-gateway node --test tests/rust-native.mjs
+      - name: Prepare exact-head native artifact
+        run: |
+          mkdir -p ../native-dist
+          cp target/release/anl-gateway ../native-dist/anl-gateway
+          cp Cargo.lock ../native-dist/Cargo.lock
+          cd ../native-dist
+          sha256sum anl-gateway Cargo.lock > SHA256SUMS
+          printf 'Exact source head: %s\n' "$(git rev-parse HEAD)" > BUILD-HEAD.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agentnetwork-native-linux-x86_64
+          path: ultimate7/native-dist/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Actual PostgreSQL checkpoint standby failover
+        working-directory: ultimate7
+        timeout-minutes: 5
+        run: ANL_RUST_BIN=rust/target/release/anl-gateway node --test tests/postgres-failover.mjs
+      - name: Actual PostgreSQL authoritative encrypted state failover
+        working-directory: ultimate7
+        timeout-minutes: 6
+        run: ANL_RUST_BIN=rust/target/release/anl-gateway node --test tests/postgres-authority.mjs
+  browser:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: ultimate7
+    steps:
+      - name: Exact-head checkout (SHA-256 or SHA-1)
+        working-directory: .
+        shell: bash
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git check-ref-format "refs/heads/$BRANCH"
+          case "${#EXPECTED}" in
+            64) format=sha256 ;;
+            40) format=sha1 ;;
+            *) exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "refs/heads/$BRANCH"
+          unset GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_0 GIT_CONFIG_COUNT GH_TOKEN
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          git checkout --detach FETCH_HEAD
+      - run: sha256sum -c ci-source.sha256
+        working-directory: ultimate7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run build:standalone
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: cargo build --manifest-path rust/Cargo.toml --bin anl-gateway
+      - run: ANL_BROWSER_NATIVE=1 node tests/browser.mjs
+  cross-platform:
+    if: github.event_name == 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            binary: anl-gateway
+            label: macos-arm64
+          - os: windows-2022
+            binary: anl-gateway.exe
+            label: windows-x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Exact-head checkout
+        shell: bash
+        env:
+          EXPECTED: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          case "${#EXPECTED}" in 64) format=sha256;; 40) format=sha1;; *) exit 1;; esac
+          git init --object-format="$format" .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\r\n')"
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "refs/heads/$BRANCH"
+          unset GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_0 GIT_CONFIG_COUNT GH_TOKEN
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build native and verify real checkpoint
+        shell: bash
+        working-directory: ultimate7
+        run: |
+          cargo build --manifest-path rust/Cargo.toml --release --bin anl-gateway
+          node tests/platform-smoke.mjs rust/target/release/${{ matrix.binary }}
+          mkdir -p native-cross
+          cp rust/target/release/${{ matrix.binary }} rust/Cargo.lock native-cross/
+          printf 'Exact source head: %s\n' "$GITHUB_SHA" > native-cross/BUILD-HEAD.txt
+          node -e 'const fs=require("fs"),c=require("crypto"),p="native-cross/"; const files=fs.readdirSync(p).sort(); fs.writeFileSync(p+"SHA256SUMS",files.map(f=>c.createHash("sha256").update(fs.readFileSync(p+f)).digest("hex")+"  "+f).join("\n")+"\n")'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agentnetwork-native-${{ matrix.label }}-unsigned
+          path: ultimate7/native-cross/
+          if-no-files-found: error
+          retention-days: 7
+  rocketmq:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: ultimate7
+    steps:
+      - name: Exact-head checkout (SHA-256 or SHA-1)
+        working-directory: .
+        shell: bash
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git check-ref-format "refs/heads/$BRANCH"
+          case "${#EXPECTED}" in
+            64) format=sha256 ;;
+            40) format=sha1 ;;
+            *) exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "refs/heads/$BRANCH"
+          unset GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_0 GIT_CONFIG_COUNT GH_TOKEN
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          git checkout --detach FETCH_HEAD
+      - run: sha256sum -c ci-source.sha256
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run build:standalone
+      - run: cargo build --manifest-path rust/Cargo.toml --bin anl-gateway
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build official Apache RocketMQ Java SDK bridge
+        run: mvn -B -q -f integrations/rocketmq/pom.xml package
+      - name: Qualify actual RocketMQ broker and exact message consumption
+        timeout-minutes: 7
+        shell: bash
+        run: |
+          set -euo pipefail
+          cleanup() { docker logs anl-rc9-namesrv 2>&1 | tail -30 || true; docker logs anl-rc9-broker 2>&1 | tail -60 || true; docker rm -f anl-rc9-broker anl-rc9-namesrv >/dev/null 2>&1 || true; docker network rm anl-rc9-net >/dev/null 2>&1 || true; rm -f "$RUNNER_TEMP/anl-broker.conf"; }
+          trap cleanup EXIT
+          docker pull apache/rocketmq:5.3.2
+          docker network create anl-rc9-net
+          docker run -d --name anl-rc9-namesrv --network anl-rc9-net apache/rocketmq:5.3.2 sh mqnamesrv
+          printf '%s\n' 'brokerIP1=127.0.0.1' 'brokerName=anl-broker' 'brokerClusterName=DefaultCluster' 'autoCreateTopicEnable=false' 'autoCreateSubscriptionGroup=false' > "$RUNNER_TEMP/anl-broker.conf"
+          chmod 644 "$RUNNER_TEMP/anl-broker.conf"
+          docker run -d --name anl-rc9-broker --network anl-rc9-net -p 127.0.0.1:8081:8081 -e JAVA_OPT_EXT="-Xms512m -Xmx512m -Xmn128m" -e NAMESRV_ADDR=anl-rc9-namesrv:9876 -v "$RUNNER_TEMP/anl-broker.conf:/tmp/anl-broker.conf:ro" apache/rocketmq:5.3.2 sh mqbroker -n anl-rc9-namesrv:9876 -c /tmp/anl-broker.conf --enable-proxy
+          ready=0
+          for attempt in $(seq 1 30); do
+            cluster="$(docker exec anl-rc9-broker sh mqadmin clusterList -n anl-rc9-namesrv:9876 2>&1 || true)"
+            if grep -q 'anl-broker' <<< "$cluster" && grep -q 'DefaultCluster' <<< "$cluster" && (echo >/dev/tcp/127.0.0.1/8081) 2>/dev/null; then
+              topic="$(docker exec anl-rc9-broker sh mqadmin updatetopic -n anl-rc9-namesrv:9876 -b 127.0.0.1:10911 -t ANL_TEST 2>&1 || true)"
+              group="$(docker exec anl-rc9-broker sh mqadmin updateSubGroup -n anl-rc9-namesrv:9876 -b 127.0.0.1:10911 -g ANL_VERIFY 2>&1 || true)"
+              route="$(docker exec anl-rc9-broker sh mqadmin topicRoute -n anl-rc9-namesrv:9876 -t ANL_TEST 2>&1 || true)"
+              if grep -q 'create topic to .* success' <<< "$topic" && grep -q 'create subscription group to .* success' <<< "$group" && grep -q 'anl-broker' <<< "$route"; then
+                printf '%s\n' "$cluster" "$topic" "$group" "$route"
+                ready=1; break
+              fi
+              printf '%s\n' "$topic" "$group" "$route" | tail -15
+            fi
+            sleep 4
+          done
+          test "$ready" = 1
+          ANL_MQ_ENDPOINT=127.0.0.1:8081 ANL_MQ_TOPIC=ANL_TEST ANL_MQ_VERIFY_GROUP=ANL_VERIFY ANL_MQ_LOCAL_PLAINTEXT=yes ANL_MQ_CI_DIAGNOSTICS=yes ANL_RUST_BIN=rust/target/debug/anl-gateway node --test --test-name-pattern='Actual RocketMQ SDK' tests/rocketmq-live.mjs
+      - name: Actual isolated RocketMQ TLS and ACL qualification
+        timeout-minutes: 7
+        run: bash scripts/qualify-rocketmq-secure.sh

@@ -1,0 +1,9 @@
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.ed25519.pem
+node_modules/
+rust/target/
+standalone/AgentNetwork-Live-Ultimate-7.0-MAX-Standalone.html
+standalone/test-results.json

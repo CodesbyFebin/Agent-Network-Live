@@ -1,0 +1,228 @@
+{
+  "source": "kernel-skeleton/src/policy.ts — the 14 fail-closed checks mapped to Facts",
+  "baseline": {
+    "facts": {
+      "principalActive": true,
+      "operator": true,
+      "manifestValid": true,
+      "grantValid": true,
+      "sequenceDenied": false
+    },
+    "expect": {
+      "allow": true,
+      "reason": "pinned built-in / valid grant / sequence allowed"
+    }
+  },
+  "rows": [
+    {
+      "check": "Unknown or inactive agent",
+      "flag": "principalActive",
+      "facts": {
+        "principalActive": false,
+        "operator": true,
+        "manifestValid": true,
+        "grantValid": true,
+        "sequenceDenied": false
+      },
+      "expect": {
+        "allow": false,
+        "reason": "principal denied"
+      }
+    },
+    {
+      "check": "Unknown or inactive tool",
+      "flag": "manifestValid",
+      "facts": {
+        "principalActive": true,
+        "operator": true,
+        "manifestValid": false,
+        "grantValid": true,
+        "sequenceDenied": false
+      },
+      "expect": {
+        "allow": false,
+        "reason": "artifact drift or unapproved pin"
+      }
+    },
+    {
+      "check": "Missing or revoked capability",
+      "flag": "grantValid",
+      "facts": {
+        "principalActive": true,
+        "operator": true,
+        "manifestValid": true,
+        "grantValid": false,
+        "sequenceDenied": false
+      },
+      "expect": {
+        "allow": false,
+        "reason": "missing, expired, exhausted or stale grant"
+      }
+    },
+    {
+      "check": "Contract binding mismatch",
+      "flag": "grantValid",
+      "facts": {
+        "principalActive": true,
+        "operator": true,
+        "manifestValid": true,
+        "grantValid": false,
+        "sequenceDenied": false
+      },
+      "expect": {
+        "allow": false,
+        "reason": "missing, expired, exhausted or stale grant"
+      }
+    },
+    {
+      "check": "Capability binding or scope mismatch",
+      "flag": "grantValid",
+      "facts": {
+        "principalActive": true,
+        "operator": true,
+        "manifestValid": true,
+        "grantValid": false,
+        "sequenceDenied": false
+      },
+      "expect": {
+        "allow": false,
+        "reason": "missing, expired, exhausted or stale grant"
+      }
+    },
+    {
+      "check": "Expired capability or exhausted quota",
+      "flag": "grantValid",
+      "facts": {
+        "principalActive": true,
+        "operator": true,
+        "manifestValid": true,
+        "grantValid": false,
+        "sequenceDenied": false
+      },
+      "expect": {
+        "allow": false,
+        "reason": "missing, expired, exhausted or stale grant"
+      }
+    },
+    {
+      "check": "Observed tool artifact drift",
+      "flag": "manifestValid",
+      "facts": {
+        "principalActive": true,
+        "operator": true,
+        "manifestValid": false,
+        "grantValid": true,
+        "sequenceDenied": false
+      },
+      "expect": {
+        "allow": false,
+        "reason": "artifact drift or unapproved pin"
+      }
+    },
+    {
+      "check": "Insufficient principal trust",
+      "flag": "principalActive",
+      "facts": {
+        "principalActive": false,
+        "operator": true,
+        "manifestValid": true,
+        "grantValid": true,
+        "sequenceDenied": false
+      },
+      "expect": {
+        "allow": false,
+        "reason": "principal denied"
+      }
+    },
+    {
+      "check": "Quarantined or invalid context",
+      "flag": "principalActive",
+      "facts": {
+        "principalActive": false,
+        "operator": true,
+        "manifestValid": true,
+        "grantValid": true,
+        "sequenceDenied": false
+      },
+      "expect": {
+        "allow": false,
+        "reason": "principal denied"
+      }
+    },
+    {
+      "check": "Unlocked, unvalidated or changed skill",
+      "flag": "manifestValid",
+      "facts": {
+        "principalActive": true,
+        "operator": true,
+        "manifestValid": false,
+        "grantValid": true,
+        "sequenceDenied": false
+      },
+      "expect": {
+        "allow": false,
+        "reason": "artifact drift or unapproved pin"
+      }
+    },
+    {
+      "check": "Human approval required for irreversible action",
+      "flag": "grantValid",
+      "facts": {
+        "principalActive": true,
+        "operator": true,
+        "manifestValid": true,
+        "grantValid": false,
+        "sequenceDenied": false
+      },
+      "expect": {
+        "allow": false,
+        "reason": "missing, expired, exhausted or stale grant"
+      }
+    },
+    {
+      "check": "Target revoked",
+      "flag": "grantValid",
+      "facts": {
+        "principalActive": true,
+        "operator": true,
+        "manifestValid": true,
+        "grantValid": false,
+        "sequenceDenied": false
+      },
+      "expect": {
+        "allow": false,
+        "reason": "missing, expired, exhausted or stale grant"
+      }
+    },
+    {
+      "check": "Missing or invalid local bearer key",
+      "flag": "principalActive",
+      "facts": {
+        "principalActive": false,
+        "operator": true,
+        "manifestValid": true,
+        "grantValid": true,
+        "sequenceDenied": false
+      },
+      "expect": {
+        "allow": false,
+        "reason": "principal denied"
+      }
+    },
+    {
+      "check": "ChainReact: prohibited effect sequence",
+      "flag": "sequenceDenied",
+      "facts": {
+        "principalActive": true,
+        "operator": true,
+        "manifestValid": true,
+        "grantValid": true,
+        "sequenceDenied": true
+      },
+      "expect": {
+        "allow": false,
+        "reason": "live sequence denied"
+      }
+    }
+  ]
+}

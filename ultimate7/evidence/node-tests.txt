@@ -1,0 +1,58 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> agentnetwork-live@7.0.0-rc.1 test
+> node --test tests/*.test.mjs
+
+✔ real SHA-256 and bounded arithmetic + policy replay (67.371299ms)
+✔ token, roles, tenant isolation and revoked bearer (31.301669ms)
+✔ drift denies old pin, approval requires fresh grant (62.119295ms)
+✔ live chained policy denies consecutive tools; policy evidence pinned (21.086816ms)
+✔ CAS, idempotency and restart persist exact result (14.994969ms)
+✔ independent bundle: wrong pin, tenant, head, modified signed state and receipt (16.825594ms)
+✔ database state tampering is fail closed (4.803102ms)
+✔ historical ledger tampering prevents later commands (9.889081ms)
+✔ lease expiration, fencing, restart, redacted payload and revocation (72.025072ms)
+✔ queued payload corruption and permission changes fail closed (42.266295ms)
+✔ source proof and dependency seal invalidation; deployment only intent (69.848942ms)
+✔ loopback actual HTTP auth, origin, host, typed commands, sync, PWA static (170.903359ms)
+✔ real MCP stdio subprocess with authorized tool, policy and persistent receipt (226.328795ms)
+✔ shared golden policy vector 0 (4.864196ms)
+✔ shared golden policy vector 1 (0.432337ms)
+✔ shared golden policy vector 2 (0.282206ms)
+✔ shared golden policy vector 3 (0.290381ms)
+✔ shared golden policy vector 4 (0.405377ms)
+✔ shared golden policy vector 5 (0.318755ms)
+✔ shared golden policy vector 6 (0.373327ms)
+✔ shared golden policy vector 7 (0.305911ms)
+✔ shared golden policy vector 8 (0.532253ms)
+✔ shared golden policy vector 9 (0.688054ms)
+✔ shared golden policy vector 10 (0.359ms)
+✔ shared golden policy vector 11 (0.286695ms)
+✔ shared golden policy vector 12 (0.24132ms)
+✔ shared golden policy vector 13 (0.245828ms)
+✔ shared golden policy vector 14 (0.25196ms)
+✔ shared golden policy vector 15 (0.206095ms)
+✔ shared golden policy vector 16 (0.166902ms)
+✔ shared golden policy vector 17 (0.147045ms)
+✔ shared golden policy vector 18 (0.102541ms)
+✔ shared golden policy vector 19 (0.097902ms)
+✔ shared golden policy vector 20 (0.10217ms)
+✔ shared golden policy vector 21 (0.099456ms)
+✔ shared golden policy vector 22 (0.101259ms)
+✔ shared golden policy vector 23 (0.099185ms)
+✔ shared golden policy vector 24 (0.209741ms)
+✔ shared golden policy vector 25 (0.188582ms)
+✔ shared golden policy vector 26 (0.232053ms)
+✔ shared golden policy vector 27 (0.265786ms)
+✔ shared golden policy vector 28 (0.220011ms)
+✔ shared golden policy vector 29 (0.203089ms)
+✔ shared golden policy vector 30 (0.272899ms)
+✔ shared golden policy vector 31 (0.225371ms)
+ℹ tests 45
+ℹ suites 0
+ℹ pass 45
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1067.218987

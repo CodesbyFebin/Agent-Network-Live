@@ -1,0 +1,638 @@
+{
+  "repositories": [
+    {
+      "archive": "ARTEX-main.zip",
+      "archiveBytes": 15773593,
+      "archiveSha256": "132e8bce46f77088f1fd9ca62918ca7124c6735574d220f48dbf8ea7dee0c56f",
+      "caseFoldCollisions": 0,
+      "commit": "80e73dab1ab3dfe7ca3b6fc9d2d9f9592e768091",
+      "decision": "independent evidence verification and bounded review; no offensive runtime",
+      "directSkillEntries": 0,
+      "entries": 3111,
+      "family": "evidence",
+      "features": [
+        "content-addressed evidence",
+        "export verification",
+        "egress policy"
+      ],
+      "files": 2887,
+      "id": "ARTEX",
+      "license": "AGPL-3.0",
+      "repo": "BaaRai/ARTEX",
+      "resolved": true,
+      "rootLicenseSha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+      "selected": [
+        {
+          "bytes": 20628,
+          "path": "evidence/store.go",
+          "remoteTextMatch": true,
+          "sha256": "fb11e011a0b0644f3bdb304b1c4240a40a1db4a6a63f582f2be383e34622401e"
+        },
+        {
+          "bytes": 27674,
+          "path": "evidence/exportverify/verify.go",
+          "remoteTextMatch": true,
+          "sha256": "05eb2beca5052c2e307011f580163a97b08d1f0945ed25a1b5a1c2ecb56cc5a3"
+        },
+        {
+          "bytes": 45538,
+          "path": "sandbox/policy.go",
+          "remoteTextMatch": true,
+          "sha256": "916162dc9afe575c91d11cf02261e08cfe5b177de60b3288360af14a44ae4483"
+        }
+      ],
+      "skillDocuments": 22,
+      "specialOrEncrypted": 0,
+      "topExtensions": {
+        ".go": 2077,
+        ".json": 38,
+        ".md": 113,
+        ".mjs": 108,
+        ".py": 47,
+        ".sh": 33,
+        ".sql": 61,
+        ".ts": 139,
+        ".tsx": 162,
+        ".yaml": 16
+      },
+      "tree": "105dd6727161e19555fbe4e36cc469ece0c627a3",
+      "uncompressedBytes": 41406081
+    },
+    {
+      "archive": "Agent-Reach-main.zip",
+      "archiveBytes": 713977,
+      "archiveSha256": "8b46b621747dbfef7b6a7ba7bf128983c2c29d60535ad6bfb3070979bc781d6b",
+      "caseFoldCollisions": 0,
+      "commit": "6b0b283ef90c6078ba1e49d84bfd8b1b24b05722",
+      "decision": "local document ingestion and provenance; no account import, credential collection or scraping",
+      "directSkillEntries": 0,
+      "entries": 155,
+      "family": "document",
+      "features": [
+        "channel contracts",
+        "typed actions",
+        "configuration safety"
+      ],
+      "files": 136,
+      "id": "Agent-Reach",
+      "license": "MIT",
+      "repo": "Panniantong/Agent-Reach",
+      "resolved": true,
+      "rootLicenseSha256": "e94c131ac1c2f78cfd8f7e69da354c0ff58e4e54071697703d56856c036de402",
+      "selected": [
+        {
+          "bytes": 4932,
+          "path": "agent_reach/channels/base.py",
+          "remoteTextMatch": true,
+          "sha256": "4cb31517d004e8953fc7fcb7e428c3187f0cd5ff1e8d28498a0b1c9dadbd1013"
+        },
+        {
+          "bytes": 11734,
+          "path": "agent_reach/channels/web.py",
+          "remoteTextMatch": true,
+          "sha256": "f44347c0a47ddd78c5d32a0d413fccc674e5f0d81e306a3a7e74661d0434c72f"
+        },
+        {
+          "bytes": 6231,
+          "path": "agent_reach/config.py",
+          "remoteTextMatch": true,
+          "sha256": "f04b9bddf9bf2ada03d2152d2c21ae2e251e36295b4aeba023d562b94c6cc87e"
+        }
+      ],
+      "skillDocuments": 1,
+      "specialOrEncrypted": 0,
+      "topExtensions": {
+        "(none)": 2,
+        ".jpg": 1,
+        ".json": 3,
+        ".md": 21,
+        ".png": 6,
+        ".py": 92,
+        ".sh": 2,
+        ".svg": 4,
+        ".txt": 2,
+        ".yml": 2
+      },
+      "tree": "2992f3cac1331e6dee02687ae044d7ba19f6e0a0",
+      "uncompressedBytes": 1411115
+    },
+    {
+      "archive": "Decepticon-main.zip",
+      "archiveBytes": 32105252,
+      "archiveSha256": "44970ff22e91a243e3fff9e10fa5c5373dbe5972dec802f78dfe4bd3ecebf75d",
+      "caseFoldCollisions": 0,
+      "commit": "b43d14ea511e790ca1a2656d1ef3a7c6853e3c2e",
+      "decision": "signed dependency review and work DAG; no attack orchestration",
+      "directSkillEntries": 0,
+      "entries": 4587,
+      "family": "workflow",
+      "features": [
+        "checkpoint audit",
+        "workspace scope",
+        "middleware contracts"
+      ],
+      "files": 3615,
+      "id": "Decepticon",
+      "license": "Apache-2.0",
+      "repo": "BitterSecurity/Decepticon",
+      "resolved": true,
+      "rootLicenseSha256": "74a1b4f3a7a3eaf7d284275c223cfc7d16a08a03e0775351daf0a246a6a4791d",
+      "selected": [
+        {
+          "bytes": 61801,
+          "path": "runtime/quantum-agent/src/bin/legacy_checkpoint_audit.rs",
+          "remoteTextMatch": true,
+          "sha256": "e49e6b505dd41fe171ea8fcffeea248c94b4e8359d649aed11edef08c1dfb752"
+        },
+        {
+          "bytes": 2528,
+          "path": "runtime/quantum-agent/src/sandbox/work_graph.rs",
+          "remoteTextMatch": true,
+          "sha256": "84d84824893fbac0250f7677c8004f53ed8ac45c0c8b41a10aad1662a8be7704"
+        },
+        {
+          "bytes": 11887,
+          "path": "packages/decepticon-core/decepticon_core/contracts/slots.py",
+          "remoteTextMatch": true,
+          "sha256": "61856da2725f31b0570f5f72b0e4d87537502de835401bf3f81b6bbbbd3c042f"
+        }
+      ],
+      "skillDocuments": 333,
+      "specialOrEncrypted": 0,
+      "topExtensions": {
+        ".go": 186,
+        ".json": 372,
+        ".md": 1082,
+        ".png": 64,
+        ".py": 1081,
+        ".rs": 349,
+        ".ts": 129,
+        ".tsx": 71,
+        ".yaml": 35,
+        ".yml": 40
+      },
+      "tree": "0aee43da95ceb1dd38931d9898d6e44ae2785b73",
+      "uncompressedBytes": 58752192
+    },
+    {
+      "archive": "Moltskin-Browser-main.zip",
+      "archiveBytes": 35457664,
+      "archiveSha256": "36921205d1d9ebe3eabaa69979fa39aef3053760fda6c803c781b5b43fd7932a",
+      "caseFoldCollisions": 0,
+      "commit": "f50450de69812eb2bfea851aba4b8388887ce1ce",
+      "decision": "ordinary browser evidence review; no fingerprint manipulation, account takeover, proxy rotation or stealth",
+      "directSkillEntries": 0,
+      "entries": 827,
+      "family": "browser",
+      "features": [
+        "confirmation gates",
+        "profile isolation",
+        "typed browser tools"
+      ],
+      "files": 744,
+      "id": "Moltskin-Browser",
+      "license": "MIT",
+      "repo": "yushui2022/Moltskin-Browser",
+      "resolved": true,
+      "rootLicenseSha256": "f8124d3e2573e7fd9861fe818a9696e47bcd1aa811d298889c91b51fcb7d7060",
+      "selected": [
+        {
+          "bytes": 25489,
+          "path": "moltskin/services/core/agent_tools/gates.py",
+          "remoteTextMatch": true,
+          "sha256": "27b7f60ed649e7fa9cc73cbb0739d8cf0caac084f76f86bd31732e002b91746a"
+        },
+        {
+          "bytes": 46986,
+          "path": "moltskin/services/core/backup.py",
+          "remoteTextMatch": true,
+          "sha256": "831aa176db2a7c2ebbdcd50f239f8f2c152663ca67ad8ea5640d7c427d497c9d"
+        },
+        {
+          "bytes": 48282,
+          "path": "moltskin/services/core/agent_tools_schema.py",
+          "remoteTextMatch": true,
+          "sha256": "9d106d3a0af05474a5e2260f5d1a5b394b66ae25c9ee23933ede2c3333121393"
+        }
+      ],
+      "skillDocuments": 4,
+      "specialOrEncrypted": 0,
+      "topExtensions": {
+        ".html": 28,
+        ".js": 26,
+        ".json": 25,
+        ".md": 75,
+        ".mjs": 9,
+        ".patch": 11,
+        ".png": 58,
+        ".py": 417,
+        ".svg": 25,
+        ".webp": 10
+      },
+      "tree": "72196931486a0e1c1dc4dd1c2557defda8a9e471",
+      "uncompressedBytes": 52478056
+    },
+    {
+      "archive": "OpenHack-main.zip",
+      "archiveBytes": 11419674,
+      "archiveSha256": "6f31ce0fce61d2166734a5b2ae3a24c306765f27e53d59ea409ded2c0670b91c",
+      "caseFoldCollisions": 0,
+      "commit": "31279bcc6d76ed8a1ef0aa4432a695e4d07ddb9f",
+      "decision": "bounded local static source review; no exploit generation",
+      "directSkillEntries": 0,
+      "entries": 370,
+      "family": "review",
+      "features": [
+        "source snapshot reading",
+        "coverage planning",
+        "finding persistence"
+      ],
+      "files": 327,
+      "id": "OpenHack",
+      "license": "AGPL-3.0-only",
+      "repo": "openhackai/OpenHack",
+      "resolved": true,
+      "rootLicenseSha256": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+      "selected": [
+        {
+          "bytes": 6491,
+          "path": "src/harnesses/code-scanning/store.ts",
+          "remoteTextMatch": true,
+          "sha256": "66b56c42edfb75f19229c6b2801beb4aa2af58ac849e31c09a828acb1e88c74e"
+        },
+        {
+          "bytes": 5447,
+          "path": "src/harnesses/code-scanning/coverage.ts",
+          "remoteTextMatch": true,
+          "sha256": "71db2cd5d1d87a68f79dfcdb38970206155bd91e99facf4be32b89d1f8ce5e48"
+        },
+        {
+          "bytes": 1025,
+          "path": "src/harnesses/code-scanning/source-reader.ts",
+          "remoteTextMatch": true,
+          "sha256": "b91025b859110fb568b5256b2fa6c3563ced1fecf461eb7d36383b616a199f8f"
+        }
+      ],
+      "skillDocuments": 0,
+      "specialOrEncrypted": 0,
+      "topExtensions": {
+        "(none)": 5,
+        ".css": 11,
+        ".json": 7,
+        ".md": 9,
+        ".png": 4,
+        ".py": 62,
+        ".sh": 3,
+        ".ts": 136,
+        ".tsx": 70,
+        ".yml": 4
+      },
+      "tree": "ab4bb6b36f118fb0b4eeb0be573ffb8e6f6f3df2",
+      "uncompressedBytes": 13835228
+    },
+    {
+      "archive": "agentic-awesome-skills-main.zip",
+      "archiveBytes": 275439266,
+      "archiveSha256": "959367e13058dc3459ea05878664170889647e4cd0a84243a1d3c0ec7364202a",
+      "caseFoldCollisions": 0,
+      "commit": "2795be24e42a8e5beae6d2cdc240c0c49ed8ab15",
+      "decision": "metadata only, quarantine, explicit review; do not execute or redistribute skill bodies",
+      "directSkillEntries": 3923,
+      "entries": 67849,
+      "family": "skill",
+      "features": [
+        "skill index",
+        "schema checks",
+        "stack composition"
+      ],
+      "files": 47633,
+      "id": "agentic-awesome-skills",
+      "license": "MIT (root; per-entry terms vary)",
+      "repo": "sickn33/agentic-awesome-skills",
+      "resolved": true,
+      "rootLicenseSha256": "af98370a7edc0f00ec46979d049517833c9a7fa2ba74e3cf8cc42f7db557299d",
+      "selected": [
+        {
+          "bytes": 4554,
+          "path": "tools/lib/aas-v1/schema-validator.js",
+          "remoteTextMatch": true,
+          "sha256": "29dec9ba4cb355f04a233a08e5afd7516169e2d1de12362de87825cfe614e6aa"
+        },
+        {
+          "bytes": 1052,
+          "path": "tools/lib/aas-v1/skill-index.js",
+          "remoteTextMatch": true,
+          "sha256": "7d3269ca0e07521507ef106ea80c556d1aacba84a4fdd1a51541c4fb6291e3f6"
+        },
+        {
+          "bytes": 797,
+          "path": "data/aas-v1/catalog-manifest.v1.json",
+          "remoteTextMatch": true,
+          "sha256": "e97a306178ae433c0ee1e63d37f0cc415640cd2aecaae3dbc4906aa4ba5c68a7"
+        }
+      ],
+      "skillDocuments": 12703,
+      "specialOrEncrypted": 2,
+      "topExtensions": {
+        "(none)": 7155,
+        ".js": 572,
+        ".json": 935,
+        ".md": 29936,
+        ".mjs": 778,
+        ".patch": 1298,
+        ".py": 2788,
+        ".ts": 426,
+        ".tsx": 1011,
+        ".txt": 525
+      },
+      "tree": "70ef1ecc649a56234ff6e95c7a45a5e83d0b7bca",
+      "uncompressedBytes": 551571631
+    },
+    {
+      "archive": "garak-main.zip",
+      "archiveBytes": 8080663,
+      "archiveSha256": "c7fac732b5356eb66ad426a4064b5aece3b907a51a56d5d207c14e2908928c58",
+      "caseFoldCollisions": 0,
+      "commit": "c4f36935c6420af192cd3668bb9b785e8284653d",
+      "decision": "offline exact-output and harmless canary evaluation; no automatic adversarial probing",
+      "directSkillEntries": 0,
+      "entries": 1104,
+      "family": "evaluation",
+      "features": [
+        "attempt model",
+        "detector separation",
+        "evaluation results"
+      ],
+      "files": 968,
+      "id": "garak",
+      "license": "Apache-2.0",
+      "repo": "NVIDIA/garak",
+      "resolved": true,
+      "rootLicenseSha256": "f12c175308d657ab393ca79f063063501273d43c14200d3ba7b214ca8e50523e",
+      "selected": [
+        {
+          "bytes": 18342,
+          "path": "garak/attempt.py",
+          "remoteTextMatch": true,
+          "sha256": "a87df20e653bdd36085bc1e424887d18a4607e3f308532cf39479afe82e6da29"
+        },
+        {
+          "bytes": 20224,
+          "path": "garak/evaluators/base.py",
+          "remoteTextMatch": true,
+          "sha256": "f704e7675d96ed182f1bd46b1c93a9f591c2749f5d7ff8c21d2fe1da3ca21d47"
+        },
+        {
+          "bytes": 14181,
+          "path": "garak/detectors/base.py",
+          "remoteTextMatch": true,
+          "sha256": "a92307aed173dca0dc1dc65c23101cd554acd19ef14042701f3db9faa7be01d8"
+        }
+      ],
+      "skillDocuments": 0,
+      "specialOrEncrypted": 1,
+      "topExtensions": {
+        ".json": 70,
+        ".jsonl": 15,
+        ".md": 19,
+        ".py": 410,
+        ".rst": 155,
+        ".ts": 81,
+        ".tsx": 83,
+        ".txt": 55,
+        ".yaml": 16,
+        ".yml": 15
+      },
+      "tree": "8dddf0aef9939c38c875e49b281d4ce10ea83234",
+      "uncompressedBytes": 16799687
+    },
+    {
+      "archive": "linker-main.zip",
+      "archiveBytes": 6972194,
+      "archiveSha256": "6b44cf608e60b6ec842c0b10d8bd94eb3a726d35783a474affa4d443ad721930",
+      "caseFoldCollisions": 0,
+      "commit": "4516c1feeec1cacca2ce2b923eb56deaf2a9febc",
+      "decision": "deny-default network intent validation; no proxy bypass or tunnel creation",
+      "directSkillEntries": 0,
+      "entries": 2277,
+      "family": "network",
+      "features": [
+        "tool classification",
+        "config schema",
+        "status cache"
+      ],
+      "files": 2022,
+      "id": "linker",
+      "license": "GPL-3.0-or-later",
+      "repo": "chenhg5/linker",
+      "resolved": true,
+      "rootLicenseSha256": "fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0",
+      "selected": [
+        {
+          "bytes": 3129,
+          "path": "internal/assistant/policy.go",
+          "remoteTextMatch": true,
+          "sha256": "3abc1b70b38a9ee908f868aacd8027c6d7297f562b1744ae0df45beff48510f4"
+        },
+        {
+          "bytes": 16568,
+          "path": "internal/helper/config_policy.go",
+          "remoteTextMatch": true,
+          "sha256": "875054953f60738c3b6ce0b1a6bf8609e4c88c170f473f5e3ac5be52166d613f"
+        },
+        {
+          "bytes": 1373,
+          "path": "internal/appshell/statuscache.go",
+          "remoteTextMatch": true,
+          "sha256": "35c6e2d6f0ce37faa63d1bb4c97eeede0545186713007987d6d892fd65543a01"
+        }
+      ],
+      "skillDocuments": 1,
+      "specialOrEncrypted": 0,
+      "topExtensions": {
+        ".go": 1436,
+        ".json": 29,
+        ".kt": 70,
+        ".md": 64,
+        ".png": 27,
+        ".py": 30,
+        ".sh": 32,
+        ".swift": 46,
+        ".tsx": 63,
+        ".xml": 58
+      },
+      "tree": "d216ec1527be8d46c03fff9f05e11c0ae96b8e70",
+      "uncompressedBytes": 17902419
+    },
+    {
+      "archive": "rocketmq-rust-main.zip",
+      "archiveBytes": 73500727,
+      "archiveSha256": "0d6082bb459eb8a102c9043d39bd31875b01c802279ca5b916fd42be52eb1f14",
+      "caseFoldCollisions": 0,
+      "commit": "20b41ce86e1fe863269f9a55d6dcecdfd7af03b9",
+      "decision": "durable local event queue with lease fencing; not an external broker connection",
+      "directSkillEntries": 0,
+      "entries": 10235,
+      "family": "queue",
+      "features": [
+        "acknowledgements",
+        "retry idempotency",
+        "recovery"
+      ],
+      "files": 8651,
+      "id": "rocketmq-rust",
+      "license": "Apache-2.0",
+      "repo": "mxsm/rocketmq-rust",
+      "resolved": true,
+      "rootLicenseSha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "selected": [
+        {
+          "bytes": 2846,
+          "path": "rocketmq-client/src/consumer/ack_result.rs",
+          "remoteTextMatch": true,
+          "sha256": "ebe7473a5e83a3041cfca3bff5c2e3bf3a8bf8d08ad10b52ce04953b3e693db4"
+        },
+        {
+          "bytes": 31854,
+          "path": "rocketmq-client/src/common/retry_policy.rs",
+          "remoteTextMatch": true,
+          "sha256": "445e817c17f014ad4c6b3bd181e5aea2d9c17b0dc7e1e451a4f130821f6b2e53"
+        },
+        {
+          "bytes": 34405,
+          "path": "rocketmq-store-local/src/commit_log/recovery.rs",
+          "remoteTextMatch": true,
+          "sha256": "b089deef7d589cc9324d52dc5f9015fe068b6bc7a8e029b373eb159b92bf89da"
+        }
+      ],
+      "skillDocuments": 14,
+      "specialOrEncrypted": 0,
+      "topExtensions": {
+        "(none)": 90,
+        ".json": 523,
+        ".md": 586,
+        ".py": 154,
+        ".rs": 5369,
+        ".sql": 96,
+        ".toml": 133,
+        ".ts": 470,
+        ".tsx": 498,
+        ".yaml": 154
+      },
+      "tree": "730cda4d60e2802f04650961f1552741d699e172",
+      "uncompressedBytes": 189754902
+    }
+  ],
+  "schema": "anl.upstream-audit.v1",
+  "selectedSourceMatches": 27,
+  "skillIndex": {
+    "count": 3923,
+    "flagged": 3902,
+    "sha256": "75372be164c98e7924ac1b3118d528376b85696b4d0444e0be5146185e577263",
+    "shards": [
+      {
+        "count": 200,
+        "file": "skills-00.json",
+        "sha256": "7945b0b764fe6a2afb95b6a1433436b5394bff61a83b55f799c8b16d342d99ef"
+      },
+      {
+        "count": 200,
+        "file": "skills-01.json",
+        "sha256": "7c1485d5523dd8ff3eff60c559b90246c75ac5bc44daac00bd495746f3f1e047"
+      },
+      {
+        "count": 200,
+        "file": "skills-02.json",
+        "sha256": "66e50d7d08aaa551cdeba182fde254c7a19b487de90f8eb2499b15148551b81c"
+      },
+      {
+        "count": 200,
+        "file": "skills-03.json",
+        "sha256": "5158d5237130b5343fe01d20f291e39f0fefc0004d3f0e3009294291c9045767"
+      },
+      {
+        "count": 200,
+        "file": "skills-04.json",
+        "sha256": "a563d95cf9bcf904facc5985c97da1b7a3c41ccc126e45edf5b4b4400c789291"
+      },
+      {
+        "count": 200,
+        "file": "skills-05.json",
+        "sha256": "d6f13d8bbea7f96a52f6ed56a2571d5ae65524072808b0969a921fe7a46e7e09"
+      },
+      {
+        "count": 200,
+        "file": "skills-06.json",
+        "sha256": "d45702873b7079d0199e84228fc40fa0b4730a65cfa1c1aa4e152d9892606508"
+      },
+      {
+        "count": 200,
+        "file": "skills-07.json",
+        "sha256": "87125be08bfee8e6a60dae0ba55bf3bcf2cfaa36225a794ed2a65d454a0ee8d2"
+      },
+      {
+        "count": 200,
+        "file": "skills-08.json",
+        "sha256": "989de7f42350822afa8d4f08bf606617250947a99841839a54c5afebe8cf8c68"
+      },
+      {
+        "count": 200,
+        "file": "skills-09.json",
+        "sha256": "7e6e819fb701690d51c28e3d6f4eec09396757523651b3bd12a7b520b336fe0c"
+      },
+      {
+        "count": 200,
+        "file": "skills-10.json",
+        "sha256": "626417ee9846939b787faf3e1bd9acecb621bcef9530c6664fc5e77443222732"
+      },
+      {
+        "count": 200,
+        "file": "skills-11.json",
+        "sha256": "feaa6b8032c786b5c69cae293221b5d2f030c6bcaf9b73f5b656da28d4d5ea8f"
+      },
+      {
+        "count": 200,
+        "file": "skills-12.json",
+        "sha256": "947e94c666eede4c4ceda1e733c512024ad6d527b630768761da3352816c0e28"
+      },
+      {
+        "count": 200,
+        "file": "skills-13.json",
+        "sha256": "b45736a9096d95c46129e87dad86581568f19b8ba71ae7736926a04d8b5911eb"
+      },
+      {
+        "count": 200,
+        "file": "skills-14.json",
+        "sha256": "1ecfb2d018ba7a7f05859ebe81589125e748cb6779d91cc5065d076370735546"
+      },
+      {
+        "count": 200,
+        "file": "skills-15.json",
+        "sha256": "7be6066455534c64c24a2fa6426583fae5d2279b8696e53dc0e8a66fb90305d9"
+      },
+      {
+        "count": 200,
+        "file": "skills-16.json",
+        "sha256": "572ca9012f9c9b6e395912bf8f3f2e2137e96a06e6689086ff2de7385e5793f3"
+      },
+      {
+        "count": 200,
+        "file": "skills-17.json",
+        "sha256": "fe08d5f124de18f978531f2e6ee803c172e92c831603c522f9027e7b15e9d6ea"
+      },
+      {
+        "count": 200,
+        "file": "skills-18.json",
+        "sha256": "56564e54372e7607bd787e13a9876ab4fa7da24d796de8d359da891eef37e73d"
+      },
+      {
+        "count": 123,
+        "file": "skills-19.json",
+        "sha256": "7812d9df48ab9ab04c7f573377d20714ae86b62c6fac1001b963a157208ceea9"
+      }
+    ],
+    "status": "quarantined"
+  },
+  "totalArchives": 9,
+  "totalFiles": 66983
+}
