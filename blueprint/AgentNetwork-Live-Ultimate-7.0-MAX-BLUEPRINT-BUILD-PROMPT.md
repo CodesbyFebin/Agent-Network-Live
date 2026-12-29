@@ -1,3 +1,4 @@
+(blueprint-70)=
 # AgentNetwork.live — Ultimate 7.0 MAX
 # Proof-Carrying Agentic Security & Engineering Control Plane
 ## MASTER BLUEPRINT · PRODUCTION ARCHITECTURE · BUILD PROMPT (v7.0)
@@ -17,6 +18,7 @@
 
 Everything that already works in `agentnetwork-live-v2.html` stays, unchanged in behaviour and look:
 
+```{important}
 | Preserved | Detail |
 |---|---|
 | **Interface** | AEV6 design system — `#050807` ground, translucent white panels, lime `#B6FF2E`, cyan `#22D3EE`, amber, red, Space Grotesk + JetBrains Mono, 16 px radii, bracketed badges, lime active nav item |
@@ -30,6 +32,7 @@ Everything that already works in `agentnetwork-live-v2.html` stays, unchanged in
 | **Fixtures** | 6 agents (SENTINEL, FORGE, ORACLE, SEALER, VERIFIER, ARCHITECT) · 4 tools · 6 hunters · 4 targets · 10 ASI cases · 7 gates D1–D7 |
 | **Local-first** | works with no server; every feature usable offline; syncs when online |
 | **Honesty** | anything not yet replaced stays labelled `NOT CONNECTED` / `SIMULATED` / `METADATA ONLY` — never a claim the code cannot back |
+```
 
 ### 0.2 What changes (the 7.0 delta)
 

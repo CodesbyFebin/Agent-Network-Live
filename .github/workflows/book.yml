@@ -1,0 +1,55 @@
+name: book
+
+on:
+  push:
+    paths:
+      - 'myst.yml'
+      - 'README.md'
+      - 'blueprint/**'
+      - 'prompts/**'
+      - 'test-plans/**'
+      - 'kernel-skeleton/README.md'
+      - 'docs/**'
+      - '.github/workflows/book.yml'
+  pull_request:
+    paths:
+      - 'myst.yml'
+      - 'blueprint/**'
+      - 'prompts/**'
+      - 'test-plans/**'
+      - 'kernel-skeleton/README.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      # This repository uses the sha256 git object format, which actions/checkout
+      # cannot read yet — fetch the source tarball from the API instead.
+      - name: Fetch source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          mkdir -p src
+          curl -sSfL -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${SHA}" \
+            | tar xz -C src --strip-components=1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install MyST
+        run: npm install -g mystmd@1.15.0
+      - name: Build the book (HTML)
+        working-directory: src
+        run: myst build --html
+      - name: Upload the site
+        uses: actions/upload-artifact@v4
+        with:
+          name: book-html
+          path: src/_build/html
+          if-no-files-found: error

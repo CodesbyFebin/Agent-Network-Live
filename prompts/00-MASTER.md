@@ -1,3 +1,4 @@
+(prompts-index)=
 # 00 · MASTER — AgentNetwork.live Live v2 Unified — the prompt set
 
 This folder splits the master blueprint into **ten build prompts**, one per platform or cross-cutting concern. Give an agent (or a team) the **master file + the one prompt for their part**. Each prompt is self-contained: it repeats the shared contract (rules, tokens, receipt chain, suites, Definition of Done) and then specifies only its own part.

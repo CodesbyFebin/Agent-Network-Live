@@ -4,9 +4,11 @@
 **Builds:** `apps/desktop` (shared Tauri project) — the macOS bundle, signing and notarisation.
 **Acceptance:** `.dmg` installs; Gatekeeper accepts the notarised app; Keychain stores the API key; Touch ID gate optional.
 
-> **Part of a 10-file prompt set** for **AgentNetwork.live — Live v2 Unified**.
-> Companion files: `00-MASTER.md` (index and order), `AgentNetwork-Live-v2-MASTER-BLUEPRINT-BUILD-PROMPT.md` (the full blueprint, §1–§14 — cite section numbers in your work).
-> **Source of truth for behaviour:** the 63-view standalone `agentnetwork-live-v2.html` (AEV Master 5.4 line).
+```{note}
+**Part of a 10-file prompt set** for **AgentNetwork.live — Live v2 Unified**.
+Companion files: `00-MASTER.md` (index and order), `AgentNetwork-Live-v2-MASTER-BLUEPRINT-BUILD-PROMPT.md` (the full blueprint, §1–§14 — cite section numbers in your work).
+**Source of truth for behaviour:** the 63-view standalone `agentnetwork-live-v2.html` (AEV Master 5.4 line).
+```
 
 ## 0. Shared contract (identical in every prompt — do not renegotiate it)
 
