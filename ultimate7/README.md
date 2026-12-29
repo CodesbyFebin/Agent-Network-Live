@@ -10,6 +10,8 @@ Native local control plane (run these commands at the project root):
 
 Windows uses rust/target/debug/anl-gateway.exe. Rust/cargo and Python 3 needed for source builds. Node 24 needed for JS tests and optional compatibility server only. The runtime executable itself does not invoke Node.
 
+**Linux glibc requirement:** the prebuilt Linux x86-64 executable in the release package is built on Ubuntu 22.04 (glibc 2.35) and needs glibc 2.34 or newer — Ubuntu 22.04+, Debian 12+, Fedora 36+, RHEL 9+. On an older distribution build from `rust/` with a Rust toolchain. Run `serve` from the package root: it reads `standalone/AgentNetwork-Live-Ultimate-7.0-MAX-Standalone.html` relative to the working directory.
+
 Connect explicitly from the Rust view at http://127.0.0.1:8787 using the token from initialization. Keep the public key pin and head independently. The gateway is intentionally loopback-only, not a publicly exposed production server. Avoid putting credentials or sensitive text in commands. Token and key files must not be shared. For existing Node DBs, retain a backup; the native runtime reads the current ledger and signer. Existing key and signer are not rotated on migration. New queued payloads encrypted; old plaintext records are not retroactively encrypted. Do not switch back to Node while Rust-encrypted queued jobs are pending.
 
 Commands: init, serve, status, command (JSON stdin), bundle, git-proof [repo] [full commit ID], verify bundle.json keyPin tenant [head], mcp (stdio); authenticated CLI uses ANL_TOKEN. Native hash and arithmetic only, no arbitrary shell/network access. Deployment gate records intent only. To launch Node explicitly: npm run start:compat.
