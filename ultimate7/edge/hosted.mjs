@@ -10,7 +10,7 @@ import {resolve,isAbsolute,relative,join,dirname} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {once} from 'node:events';
 const exec=promisify(execFile),MAX_REQ=512*1024,MAX_RES=8*1024*1024;
-const EXPECTED_UI='4ee8f903455d768b2eab81c965c1db86ab215ee48c5ea015321df0ea167a98cb';
+const EXPECTED_UI='89862be0b844db70dd1de98a3e66d7c0e1f61d5282952759d5e01728c2a61759';
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const MAX_NATIVE=128*1024*1024;
 const sha=b=>createHash('sha256').update(b).digest('hex'),isHash=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s);

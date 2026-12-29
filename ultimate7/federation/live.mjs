@@ -64,7 +64,7 @@ export async function httpsRead(input,{local=false,ca,deadline=DEADLINE,maxBytes
    res.on('data',b=>{n+=b.length;if(n>maxBytes)return fail('Response size limit');chunks.push(b)});
    res.on('aborted',()=>finish(Error('Incomplete HTTPS response')));
    res.on('error',()=>finish(Error('HTTPS response failed')));
-   res.on('end',()=>{try{assert(res.complete,'Incomplete HTTPS response');finish(null,{raw:text(Buffer.concat(chunks)),media})}catch(e){finish(e)}});
+   res.on('end',()=>{try{assert(res.complete,'Incomplete HTTPS response');const body=Buffer.concat(chunks);finish(null,{raw:text(body),media,rawBytes:body})}catch(e){finish(e)}});
   });
   timer=setTimeout(()=>{finish(Error('HTTPS deadline exceeded'));req.destroy()},remaining);
   req.on('error',()=>finish(Error('HTTPS connection or TLS validation failed')));

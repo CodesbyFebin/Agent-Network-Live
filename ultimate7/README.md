@@ -42,3 +42,7 @@ See [RC7–RC11 native workflow qualification](docs/RC7-RC11-NATIVE-WORKFLOW-QUA
 ## RC8 audited upstream capability stack
 
 See [nine-source audit and native capability merge](docs/RC8-NINE-UPSTREAM-AUDIT-AND-MERGE.md). Audited snapshot pins, quarantined skill metadata, offline evidence evaluation, dependency plans, local fenced event workflow and deny-default network intent. No upstream executables, stealth automation, offensive execution or live provider claims.
+
+## RC9 production-boundary adapters
+
+See [RC9](docs/RC9-PRODUCTION-BOUNDARY-QUALIFICATION.md) for pinned skill search and review, authenticated operator HTTPS observation, an official RocketMQ 5.x SDK bridge, exact-head distribution trust verification and the PostgreSQL standby qualification. The current release is a candidate; all remote production gates are enforced separately. Boot assets and existing navigation stay unchanged.

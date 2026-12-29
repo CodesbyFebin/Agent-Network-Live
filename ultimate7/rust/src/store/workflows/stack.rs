@@ -37,6 +37,36 @@ fn skill_lookup(id:&str)->R<V>{
   if let Some(v)=records.into_iter().find(|x|x["id"]==id){return Ok(v)}
  }bad(404,"Skill not indexed")
 }
+fn skill_search(query:&str,offset:usize)->R<V>{
+ let cat=catalog()?;let pins=cat["skillIndex"]["shards"].as_array().ok_or_else(||Error(503,"Skill pins unavailable".into()))?;
+ if pins.len()!=SHARDS.len(){return bad(503,"Skill shard count mismatch")}
+ let q=query.to_ascii_lowercase();let mut total=0usize;let mut records=Vec::new();
+ for (n,raw) in SHARDS.iter().enumerate(){
+  if pins[n]["sha256"]!=sha(raw){return bad(503,"Skill index integrity failure")}
+  let batch:Vec<V>=serde_json::from_str(raw).map_err(internal)?;
+  if pins[n]["count"]!=batch.len(){return bad(503,"Skill shard length mismatch")}
+  for rec in batch{if strv(&rec["id"])?.to_ascii_lowercase().contains(&q){if total>=offset&&records.len()<25{records.push(rec)}total+=1}}
+ }
+ Ok(json!({"records":records,"total":total,"offset":offset,"pageSize":25,"executionAllowed":false,"status":"quarantined-metadata"}))
+}
+fn active_event(s:&V,a:&Actor,id:&V,epoch:&V,at:i64)->R<V>{
+ let event=read_ext(s,"stackEvents",id)?.clone();if event["consumer"]!=a.id{return bad(403,"Consumer mismatch")}
+ approved(s,&event["item"])?;
+ if event["state"]!="leased"||event["leaseUntil"].as_i64().unwrap_or(0)<=at||event["epoch"]!=int(epoch,1,5)?{return bad(409,"Stale or expired lease")}
+ Ok(event)
+}
+fn broker_payload(event:&V)->R<String>{canon(&json!({"schema":"anl.event.v1","eventId":event["id"],"artifactSha256":event["digest"]}))}
+fn transport_policy(s:&V,h:&str,port:i64,ca:&V)->R<V>{
+ if h=="127.0.0.1"{
+  let rule=&s["stackLocalTransport"];
+  if rule["port"]!=port||rule["caDigest"]!=hash(ca)?{return bad(403,"Explicit local TLS policy required")}
+  return Ok(rule["digest"].clone())
+ }
+ host(&json!(h))?;if !ca.is_null(){return bad(422,"Custom CA restricted to explicit loopback")}
+ let p=&s["stackRoutePolicy"];
+ if port!=443||!p["policy"]["hosts"].as_array().is_some_and(|v|v.iter().any(|x|x==h)){return bad(403,"Destination not approved")}
+ Ok(p["digest"].clone())
+}
 fn approved(s:&V,id:&V)->R<V>{
  let item=read_ext(s,"stackItems",id)?;
  if item["state"]!="reviewed"||item["owner"]==item["reviewer"]||!flag(&s["principals"][strv(&item["reviewer"])?]["enabled"]){return bad(409,"Current distinct review required")}
@@ -60,6 +90,15 @@ impl Store{
  "stack.skill.lookup"=>{
   check_role(a,"operator")?;shape(c,&["type","id"])?;let record=skill_lookup(strv(&c["id"])?)?;
   Ok(json!({"status":"metadata-only","record":record,"executionAllowed":false}))
+ },
+ "stack.skill.search"=>{
+  check_role(a,"operator")?;shape(c,&["type","query","offset"])?;let q=text(&c["query"],0,100)?;let offset=int(&c["offset"],0,3923)? as usize;
+  skill_search(q,offset)
+ },
+ "stack.item.list"=>{
+  check_role(a,"operator")?;shape(c,&["type","offset"])?;let offset=int(&c["offset"],0,1000)? as usize;
+  let items=s["stackItems"].as_object().map(|m|m.values().filter(|v|a.role=="admin"||v["owner"]==a.id).cloned().collect::<Vec<_>>()).unwrap_or_default();
+  let total=items.len();Ok(json!({"items":items.into_iter().skip(offset).take(25).collect::<Vec<_>>(),"total":total,"offset":offset,"pageSize":25,"executionAllowed":false}))
  },
  "stack.register"=>{
   check_role(a,"operator")?;shape(c,&["type","upstream","digest","skillId"])?;limit(s,"stackItems",1000)?;
@@ -117,6 +156,45 @@ impl Store{
   let p=&s["stackRoutePolicy"];let allowed=port==443&&p["policy"]["hosts"].as_array().is_some_and(|v|v.iter().any(|x|x==h));
   Ok(json!({"status":"checked","allowedIntent":allowed,"policyDigest":p["digest"],"networkEffects":0,"actualTransportAuthorized":false}))
  },
+ "stack.transport.local.set"=>{
+  check_role(a,"admin")?;shape(c,&["type","port","caDigest"])?;
+  let port=int(&c["port"],1024,65535)?;let ca=hash(&c["caDigest"])?;let mut rule=json!({"port":port,"caDigest":ca,"host":"127.0.0.1"});let digest=dig(&rule)?;rule["digest"]=json!(digest);s["stackLocalTransport"]=rule.clone();Ok(json!({"status":"local-tls-policy","policyDigest":rule["digest"],"networkEffects":0}))
+ },
+ "stack.transport.authorize"=>{
+  check_role(a,"operator")?;shape(c,&["type","host","port","endpointDigest","caDigest"])?;limit(s,"stackTransportGrants",1000)?;
+  let h=text(&c["host"],1,253)?;let port=int(&c["port"],1,65535)?;let endpoint=hash(&c["endpointDigest"])?;let policy=transport_policy(s,h,port,&c["caDigest"])?;
+  let id=id();let item=json!({"id":id,"owner":a.id,"host":h,"port":port,"caDigest":c["caDigest"],"endpointDigest":endpoint,"policyDigest":policy,"state":"authorized","expires":at+30000});
+  extend(s,"stackTransportGrants")?.insert(id.clone(),item.clone());Ok(json!({"status":"authorized-read-only","grant":item,"networkEffects":0}))
+ },
+ "stack.transport.record"=>{
+  check_role(a,"operator")?;shape(c,&["type","id","endpointDigest","responseDigest","bytes","media"])?;
+  let id=identity(&c["id"])?;let grant=read_ext(s,"stackTransportGrants",&c["id"])?.clone();own(a,&grant,false)?;
+  if grant["state"]!="authorized"||grant["expires"].as_i64().unwrap_or(0)<=at||grant["endpointDigest"]!=hash(&c["endpointDigest"])?||grant["policyDigest"]!=transport_policy(s,strv(&grant["host"])?,int(&grant["port"],1,65535)?,&grant["caDigest"])?{return bad(409,"Transport grant expired, consumed or changed")}
+  let media=strv(&c["media"])?;if !["application/json","application/ld+json","application/jose","application/jwt"].contains(&media){return bad(422,"Unsupported media")}
+  let observation=json!({"responseDigest":hash(&c["responseDigest"])?,"bytes":int(&c["bytes"],1,180000)?,"media":media,"receivedAt":at,"trust":"operator-observed; gateway did not independently connect"});
+  let g=extend(s,"stackTransportGrants")?.get_mut(id).unwrap();g["state"]=json!("recorded");g["observation"]=observation.clone();Ok(json!({"status":"observation-recorded","id":id,"observation":observation}))
+ },
+ "stack.broker.set"=>{
+  check_role(a,"admin")?;shape(c,&["type","endpointDigest","topic","clientDigest"])?;
+  let topic=text(&c["topic"],1,64)?;if !topic.bytes().all(|b|b.is_ascii_alphanumeric()||b==b'_'||b==b'-'){return bad(422,"Invalid dedicated topic")}
+  let mut p=json!({"endpointDigest":hash(&c["endpointDigest"])?,"topic":topic,"clientDigest":hash(&c["clientDigest"])?});let digest=dig(&p)?;p["digest"]=json!(digest);s["stackBrokerPolicy"]=p.clone();Ok(json!({"status":"broker-policy","policyDigest":p["digest"]}))
+ },
+ "stack.event.export"=>{
+  check_role(a,"operator")?;shape(c,&["type","id","epoch","endpointDigest","topic","clientDigest"])?;
+  let event=active_event(s,a,&c["id"],&c["epoch"],at)?;let p=s["stackBrokerPolicy"].clone();
+  if p["endpointDigest"]!=hash(&c["endpointDigest"])?||p["topic"]!=strv(&c["topic"])?||p["clientDigest"]!=hash(&c["clientDigest"])?{return bad(403,"Dedicated broker policy mismatch")}
+  if event["brokerExport"]["epoch"]==event["epoch"]{return bad(409,"Broker export already issued for this lease")}
+  let payload=broker_payload(&event)?;let m=extend(s,"stackEvents")?.get_mut(identity(&c["id"])?).unwrap();m["brokerExport"]=json!({"epoch":event["epoch"],"policyDigest":p["digest"],"payloadDigest":sha(&payload)});
+  Ok(json!({"status":"broker-export","eventId":event["id"],"payload":payload,"payloadDigest":sha(&payload),"policyDigest":p["digest"],"leaseUntil":event["leaseUntil"],"externalBroker":false}))
+ },
+ "stack.event.published"=>{
+  check_role(a,"operator")?;shape(c,&["type","id","epoch","payloadDigest","messageId"])?;
+  let event=active_event(s,a,&c["id"],&c["epoch"],at)?;let x=&event["brokerExport"];
+  if x["epoch"]!=event["epoch"]||x["policyDigest"]!=s["stackBrokerPolicy"]["digest"]||x["payloadDigest"]!=hash(&c["payloadDigest"])?||sha(broker_payload(&event)?)!=strv(&c["payloadDigest"])?{return bad(409,"No current pinned broker export")}
+  let msg=text(&c["messageId"],1,128)?;if !msg.bytes().all(|b|b.is_ascii_alphanumeric()||b"_-.:".contains(&b)){return bad(422,"Invalid broker message ID")}
+  let m=extend(s,"stackEvents")?.get_mut(identity(&c["id"])?).unwrap();m["state"]=json!("acked");m["brokerObservation"]=json!({"messageId":msg,"payloadDigest":c["payloadDigest"],"at":at,"trust":"operator-reported SDK acknowledgement"});
+  Ok(json!({"status":"broker-ack-recorded","id":c["id"],"messageId":msg,"payloadDigest":c["payloadDigest"],"trust":"operator-reported SDK acknowledgement"}))
+ },
  "stack.event.enqueue"=>{
   check_role(a,"operator")?;shape(c,&["type","id","consumer"])?;limit(s,"stackEvents",1000)?;let item=approved(s,&c["id"])?;own(a,&item,true)?;
   let consumer=identity(&c["consumer"])?;let p=entry(s,"principals",&c["consumer"])?;if !flag(&p["enabled"])||role(strv(&p["role"])?)<1{return bad(403,"Consumer cannot operate")}
@@ -136,6 +214,7 @@ impl Store{
   check_role(a,"operator")?;shape(c,&["type","id","epoch"])?;let id=identity(&c["id"])?;let event=read_ext(s,"stackEvents",&c["id"])?.clone();
   if event["consumer"]!=a.id{return bad(403,"Consumer mismatch")}approved(s,&event["item"])?;
   if event["state"]!="leased"||event["leaseUntil"].as_i64().unwrap_or(0)<=at||event["epoch"]!=int(&c["epoch"],1,5)?{return bad(409,"Stale or expired lease")}
+  if event["brokerExport"]["epoch"]==event["epoch"]{return bad(409,"Broker export requires recorded SDK acknowledgement")}
   extend(s,"stackEvents")?.get_mut(id).unwrap()["state"]=json!("acked");Ok(json!({"status":"acked","id":id,"epoch":event["epoch"],"externalBroker":false}))
  },
  _=>bad(422,"Unknown command; protected generic writes forbidden")

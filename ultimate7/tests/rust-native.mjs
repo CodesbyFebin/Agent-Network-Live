@@ -278,3 +278,37 @@ test('Signed dependency plan, fenced local event delivery, replay prevention, re
  ok(await f.command({type:'stack.revoke',id:a.id}));assert.equal((await f.command({type:'stack.event.enqueue',id:a.id,consumer:q.actor},{token:p.token})).status,409);
  const proof=ok(await f.request('/api/v1/bundle'));assert.equal(verifyBundle(proof,f.init.keyPin,f.init.tenant,proof.checkpoint.head).valid,true);
 });
+
+test('RC9 paged quarantined catalog, native transport authorization and actual loopback HTTPS, replay and policy drift refusal',async t=>{
+ const f=await nativeFixture();t.after(f.close);const {createServer}=await import('node:https');const {createHash}=await import('node:crypto');
+ const {readApproved}=await import('../integrations/linker-read.mjs');
+ const key=join(f.dir,'route-key.pem'),cert=join(f.dir,'route-cert.pem');
+ const p=spawnSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',key,'-out',cert,'-days','2','-subj','/CN=127.0.0.1','-addext','subjectAltName=IP:127.0.0.1'],{encoding:'utf8'});assert.equal(p.status,0,p.stderr);
+ const ca=readFileSync(cert);const raw=JSON.stringify({kind:'actual-loopback-tls',value:42});let hits=0;
+ const tls=createServer({key:readFileSync(key),cert:ca},(_req,res)=>{hits++;res.writeHead(200,{'Content-Type':'application/json'}).end(raw)});
+ await new Promise((res,rej)=>{tls.once('error',rej);tls.listen(0,'127.0.0.1',res)});t.after(()=>{tls.closeAllConnections();tls.close()});
+ const port=tls.address().port,url='https://127.0.0.1:'+port+'/observation';
+ const search=ok(await f.command({type:'stack.skill.search',query:'360-feedback',offset:0}));assert.ok(search.records.some(r=>r.id==='360-feedback-system'));assert.equal(search.executionAllowed,false);
+ const operator=ok(await f.command({type:'principal.create',role:'operator'}));
+ assert.equal((await f.command({type:'stack.transport.local.set',port,caDigest:createHash('sha256').update(ca).digest('hex')},{token:operator.token})).status,403);
+ await assert.rejects(readApproved({origin:f.url,token:operator.token,url,ca}),/403/);assert.equal(hits,0);
+ ok(await f.command({type:'stack.transport.local.set',port,caDigest:createHash('sha256').update(ca).digest('hex')}));
+ const observed=await readApproved({origin:f.url,token:operator.token,url,ca});assert.equal(hits,1);assert.equal(observed.responseDigest,sha(raw));assert.equal(observed.bytes,Buffer.byteLength(raw));
+ const b=ok(await f.request('/api/v1/bundle'));assert.equal(verifyBundle(b,f.init.keyPin,f.init.tenant,b.checkpoint.head).valid,true);
+ const grant=Object.values(b.state.stackTransportGrants).find(g=>g.state==='recorded');
+ assert.equal((await f.command({type:'stack.transport.record',id:grant.id,endpointDigest:grant.endpointDigest,responseDigest:sha(raw),bytes:raw.length,media:'application/json'},{token:operator.token})).status,409);
+ const items=ok(await f.command({type:'stack.item.list',offset:0},{token:operator.token}));assert.equal(items.total,0);
+ assert.equal((await f.command({type:'stack.transport.authorize',host:'not-approved.example',port:443,endpointDigest:sha('not-approved'),caDigest:null},{token:operator.token})).status,403);
+});
+test('RC9 broker export is digest-only and epoch-fenced; ordinary local ack cannot bypass broker observation',async t=>{
+ const f=await nativeFixture();t.after(f.close);const p=ok(await f.command({type:'principal.create',role:'operator'}));
+ const content='Local publication test data';const source=ok(await f.command({type:'source.put',content},{token:p.token}));const record=ok(await f.command({type:'stack.register',upstream:'ARTEX',digest:source.digest,skillId:null},{token:p.token}));ok(await f.command({type:'stack.review',id:record.item.id,digest:source.digest,approve:true}));
+ const ev=ok(await f.command({type:'stack.event.enqueue',id:record.item.id,consumer:p.actor},{token:p.token})).event;
+ const lease=ok(await f.command({type:'stack.event.claim',id:ev.id,ttlMs:60000},{token:p.token})).event;
+ const cfg={endpointDigest:sha('127.0.0.1:8081'),topic:'ANL_TEST',clientDigest:sha('sdk-test-pin')};const ex={type:'stack.event.export',id:ev.id,epoch:lease.epoch,...cfg};
+ assert.equal((await f.command(ex,{token:p.token})).status,403);ok(await f.command({type:'stack.broker.set',...cfg}));
+ const out=ok(await f.command(ex,{token:p.token}));assert.equal(out.payloadDigest,sha(out.payload));assert.ok(!out.payload.includes(content));assert.deepEqual(JSON.parse(out.payload),{schema:'anl.event.v1',eventId:ev.id,artifactSha256:source.digest});
+ assert.equal((await f.command(ex,{token:p.token})).status,409);assert.equal((await f.command({type:'stack.event.ack',id:ev.id,epoch:lease.epoch},{token:p.token})).status,409);
+ assert.equal((await f.command({type:'stack.event.published',id:ev.id,epoch:lease.epoch+1,payloadDigest:out.payloadDigest,messageId:'invalid-stale'},{token:p.token})).status,409);
+ // No fabricated broker success: real SDK send/consume is separately covered by tests/rocketmq-live.mjs.
+});
