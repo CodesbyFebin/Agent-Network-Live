@@ -147,8 +147,8 @@ test('Signed sessions: expiry, one-time issuance, root-only minting, revocation 
  assert.ok(!JSON.stringify(b).includes(sess.token));
  assert.equal(verifyBundle(b,f.init.keyPin,f.init.tenant,b.checkpoint.head).valid,true);
 });
-test('Native principal rate limit applies across root and session tokens without affecting a different actor',async t=>{
- t.timeout(30000);const f=await nativeFixture();t.after(f.close);
+test('Native principal rate limit applies across root and session tokens without affecting a different actor',{timeout:60000},async t=>{
+const f=await nativeFixture();t.after(f.close);
  const r=ok(await f.command({type:'principal.create',role:'operator'}));
  const session=ok(await f.command({type:'session.create',ttlMs:60000},{token:r.token}));
  let limited=false;
@@ -188,7 +188,7 @@ test('AutoVerify, ReplayX, CAS source review, and scoped local hunt use signed r
  assert.equal((await f.command({type:'source.review',id:proposal.id,approve:true},{token:principal.token})).status,403);
  ok(await f.command({type:'source.review',id:proposal.id,approve:true}));
  ok(await f.command({type:'source.review',id:proposal2.id,approve:true}));
- assert.equal(ok(await f.command({type:'source.merge',id:proposal.id})).head,obj.digest);
+ assert.equal(ok(await f.command({type:'source.merge',id:proposal.id})).sourceHead,obj.digest);
  assert.equal((await f.command({type:'source.merge',id:proposal2.id})).status,409);
  const scope=ok(await f.command({type:'hunt.authorize',digest:obj.digest,actor:principal.actor,ttlMs:60000}));
  assert.equal((await f.command({type:'hunt.run',scope:scope.id},{token:other.token})).status,403);

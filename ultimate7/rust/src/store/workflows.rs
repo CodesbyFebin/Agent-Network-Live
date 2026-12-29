@@ -87,7 +87,7 @@ impl Store {
  check_role(a,"admin")?;shape(c,&["type","id"])?;let id=identity(&c["id"])?;let p=read_ext(s,"sourceReviews",&c["id"])?.clone();
  if p["state"]!="approved"||p["owner"]==p["reviewer"]||!flag(&s["principals"][strv(&p["reviewer"])?]["enabled"]){return bad(409,"Current independent approval required")}
  let b=branch(&p["branch"])?;if s["sourceBranches"][b].as_str().unwrap_or(ZERO)!=strv(&p["base"])?{return bad(409,"Branch head changed")}self.read_cas(s,a,hash(&p["digest"])?)?;
- extend(s,"sourceBranches")?.insert(b.into(),p["digest"].clone());extend(s,"sourceReviews")?.get_mut(id).unwrap()["state"]=json!("merged");Ok(json!({"status":"merged","id":id,"head":p["digest"]}))
+ extend(s,"sourceBranches")?.insert(b.into(),p["digest"].clone());extend(s,"sourceReviews")?.get_mut(id).unwrap()["state"]=json!("merged");Ok(json!({"status":"merged","id":id,"sourceHead":p["digest"]}))
  },
  "hunt.authorize"=>{
  check_role(a,"admin")?;shape(c,&["type","digest","ttlMs","actor"])?;limit(s,"huntScopes",2000)?;
