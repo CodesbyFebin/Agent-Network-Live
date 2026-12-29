@@ -56,3 +56,5 @@ verifyLedger(s.receipts, s.workspace).ok;       // true
 - `validateState` checks the schemas of §5 plus the invariants listed in blueprint §2.3; per-record rules that the standalone adds inline (e.g. `bounties.scope` allowlist) belong in the API validators.
 - `id()` uses WebCrypto when present and falls back to `Math.random` only where WebCrypto is absent (never on a server).
 - No storage, no network, no DOM — those live in the shells and the API.
+
+CI: `.github/workflows/kernel.yml` runs `npm ci`, `npm run typecheck` and `npm test` on every change in this folder.
