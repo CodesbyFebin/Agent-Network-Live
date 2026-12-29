@@ -30,3 +30,7 @@ See [RC4–RC11 edge qualification](docs/RC4-RC11-EDGE-QUALIFICATION.md). Run `n
 ## RC5 hosted native edge
 
 See [RC5–RC11 hosted-edge qualification](docs/RC5-RC11-HOSTED-EDGE.md). Operator-only provisioned runtime; mandatory independent checkpoint and executable pins required. The public RC4 frontend is not switched until real external readiness gates pass.
+
+## Blueprint compatibility qualification
+
+See [R0–R9 phase review](docs/BLUEPRINT-R0-R9-QUALIFICATION.md) for original TypeScript oracle, source pins and the read-only Rust audit, which never changes native v7 admission.

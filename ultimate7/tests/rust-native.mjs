@@ -110,3 +110,14 @@ test('Hosted edge uses actual native authority, retained checkpoint pin, strict 
  assert.equal((await call('/healthz')).status,503);
  assert.equal((await call('/api/v1/status',{auth:i.token})).status,503);
 });
+
+test('Native legacy policy audit CLI independently checks every frozen TypeScript case with no effects',t=>{
+ const dir=mkdtempSync(join(tmpdir(),'anl-legacy-vectors-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));
+ const vector=JSON.parse(readFileSync(resolve('tests/legacy-policy-vectors.json'),'utf8'));
+ const file=join(dir,'input.json');
+ for(const c of vector.cases){
+  writeFileSync(file,JSON.stringify({state:c.state,query:c.query,at:vector.clock}),{mode:0o600});
+  const r=run(['legacy-policy-audit',file]);assert.equal(r.mode,'legacy-policy-audit-only');assert.equal(r.effects,0);assert.deepEqual(r.decision,c.expected,c.name);
+ }
+ assert.equal(vector.cases.length,27);
+});

@@ -1,0 +1,14 @@
+{
+  "archiveSha256": "8863afc74a2a4047e6546d085317ab15b58bb0821448d17faf857559475063e7",
+  "memberPrefix": "packages/kernel/src/",
+  "files": {
+    "policy.ts": "aa15477380cdadfd5c7d6d27518610ab0e3142fae8d67613568f4b998536b112",
+    "util.ts": "599d4545bab3837ebcc784e67c7d68f51154ac3d29b560d8c957550dcc7eecd7",
+    "math.ts": "2a0851c4bd7c53e181bb32aff9cd886838f130d6f72599bf2c00e9fc1a74250f",
+    "ledger.ts": "0842471db04815738859886782652e99fcac1e7b1dda00588b69696748facb1c",
+    "collections.ts": "dacb9ceeeafc20b6ee7498f459d6a826cdae7e232223e4c07f782054951d2994",
+    "types.ts": "92b0d17a4b27d446e44601f0a86fd778b699b800a87b3f25c07addfbe0967795",
+    "crypto.ts": "7fdc2449295eafa6618395e7693f89166efb9e27b5fe76eeb1ece69c05bbf68a",
+    "canonical.ts": "6ead8b377ab8948b76e2ef2bbeb48651d186b1faa48d81016037825ddbfe095a"
+  }
+}

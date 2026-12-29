@@ -82,3 +82,6 @@ mod tests {
         assert!(verify_ed25519(&json!({"tenant":"changed","count":1}),&key.verifying_key().to_bytes(),&sig.to_bytes()).is_err());
     }
 }
+
+/// Compatibility-only legacy policy oracle; native v7 admission remains unchanged.
+pub mod legacy_policy;

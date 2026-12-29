@@ -1,6 +1,6 @@
 {
   "name": "agentnetwork-live",
-  "version": "7.0.0-rc.5",
+  "version": "7.0.0-rc.6",
   "private": true,
   "type": "module",
   "engines": {
@@ -16,7 +16,8 @@
     "test:native": "node --test tests/rust-native.mjs",
     "inspect:federation": "node federation/inspect.mjs",
     "collect:federation": "node federation/live.mjs",
-    "start:edge": "node edge/hosted.mjs"
+    "start:edge": "node edge/hosted.mjs",
+    "test:legacy": "node --test tests/legacy-parity.test.mjs"
   },
   "license": "Apache-2.0"
 }
