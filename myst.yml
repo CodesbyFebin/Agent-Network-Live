@@ -1,0 +1,65 @@
+version: 1
+project:
+  id: agentnetwork-live
+  title: AgentNetwork.live — Live v2 Unified & Ultimate 7.0 MAX
+  description: >-
+    Master blueprint, wire architecture, build prompts, test plans and the kernel
+    skeleton for AgentNetwork.live — the proof-carrying workspace where autonomous
+    agents are registered, routed work, verified and sealed into a hash-chained
+    receipt ledger, constrained by a fail-closed security kernel.
+  authors:
+    - name: Febin Francis
+  license: Apache-2.0
+  github: https://github.com/CodesbyFebin/Agent-Network-Live
+  keywords:
+    - agentnetwork
+    - agent-security
+    - receipts
+    - kernel
+    - blueprint
+    - build-prompts
+    - test-plans
+  toc:
+    - file: README.md
+    - title: Blueprints
+      children:
+        - file: blueprint/AgentNetwork-Live-v2-MASTER-BLUEPRINT-BUILD-PROMPT.md
+        - file: blueprint/AgentNetwork-Live-Ultimate-7.0-MAX-BLUEPRINT-BUILD-PROMPT.md
+    - title: Build prompts — Live v2
+      children:
+        - file: prompts/00-MASTER.md
+        - file: prompts/01-KERNEL.md
+        - file: prompts/02-API-SERVER.md
+        - file: prompts/03-WEB-PWA.md
+        - file: prompts/04-DESKTOP-LINUX.md
+        - file: prompts/05-DESKTOP-MACOS.md
+        - file: prompts/06-DESKTOP-WINDOWS.md
+        - file: prompts/07-ANDROID.md
+        - file: prompts/08-CLI-MCP.md
+        - file: prompts/09-SECURITY-QUALIFICATION.md
+    - title: Test plans
+      children:
+        - file: test-plans/00-OVERVIEW.md
+        - file: test-plans/01-KERNEL.md
+        - file: test-plans/02-API-SERVER.md
+        - file: test-plans/03-WEB-PWA.md
+        - file: test-plans/04-DESKTOP-LINUX.md
+        - file: test-plans/05-DESKTOP-MACOS.md
+        - file: test-plans/06-DESKTOP-WINDOWS.md
+        - file: test-plans/07-ANDROID.md
+        - file: test-plans/08-CLI-MCP.md
+        - file: test-plans/09-SECURITY-QUALIFICATION.md
+    - title: Kernel
+      children:
+        - file: kernel-skeleton/README.md
+    - title: Book
+      children:
+        - file: docs/building-the-book.md
+site:
+  template: book-theme
+  options:
+    logo_text: AgentNetwork.live
+    hide_outline: false
+    hide_title_block: false
+    outline_maxdepth: 3
+    footer: "AgentNetwork.live — Proof over Promises. Apache-2.0."

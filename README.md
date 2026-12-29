@@ -56,6 +56,18 @@ Honest status — the UI labels these the same way:
 3. `prompts/00-MASTER.md` → the one platform prompt you need.
 4. `test-plans/00-OVERVIEW.md` → the matching test plan.
 
+## Documentation book (Jupyter Book · MyST)
+
+The docs are a Jupyter Book project: `myst.yml` at the repository root is the table of contents and every page is the real document — the blueprints, the build prompts and the test plans are not copies.
+
+```bash
+npm install -g mystmd     # Node 22+
+myst start                # preview
+myst build --html         # static site → _build/html
+```
+
+See `docs/building-the-book.md` for the toc, the MyST conventions (admonitions, labels, cross-references) and the CI workflow (`.github/workflows/book.yml`).
+
 ## License
 
 Apache-2.0 — see [LICENSE](LICENSE).

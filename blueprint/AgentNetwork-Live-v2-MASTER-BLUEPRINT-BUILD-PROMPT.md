@@ -1,3 +1,4 @@
+(blueprint-v2)=
 # AgentNetwork.live — Live v2 Unified
 # MASTER BLUEPRINT · FULL WIRE ARCHITECTURE · A–Z BUILD PROMPT
 
@@ -18,6 +19,7 @@
 
 ### 0.2 Hard rules (non-negotiable)
 
+```{important}
 1. **No mocks, no fabricated results.** A view that cannot reach its data says so ("NOT CONNECTED", "no records yet"), it never invents numbers.
 2. **Fail closed.** Unknown agent, unknown tool, expired capability, drifted artifact, quarantined context, revoked capability, missing approval → `DENY` with a reason. Denials are recorded.
 3. **Every state change is a receipt.** Mutating actions append to the receipt chain (§2.4), and the chain must verify after every write.
@@ -27,6 +29,7 @@
 7. **Determinism.** Canonical JSON (sorted keys) + SHA-256 everywhere a hash appears; the same input hashes identically on every platform.
 8. **Accessibility.** WCAG 2.2 AA: focus rings, 44 px touch targets on Android, keyboard maps, `aria-current`, skip link, reduced-motion path for the boot sequence.
 9. **No network side-effects from a UI action** without an explicit, labelled connector (MCP / API key / webhook).
+```
 
 ### 0.3 Definition of Done (per feature)
 

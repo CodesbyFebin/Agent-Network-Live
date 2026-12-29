@@ -4,9 +4,11 @@
 **Builds:** `apps/android` — Room store, WorkManager sync, biometric unlock, share target, notifications, **63 screens**.
 **Acceptance:** Maestro flows green on an emulator + one physical device; signed AAB; no cleartext traffic; 44 px targets; Kotlin kernel passes the same vectors as `packages/kernel`.
 
-> **Part of a 10-file prompt set** for **AgentNetwork.live — Live v2 Unified**.
-> Companion files: `00-MASTER.md` (index), `01-KERNEL.md` (the shared kernel you must port), `AgentNetwork-Live-v2-MASTER-BLUEPRINT-BUILD-PROMPT.md` (the full blueprint, §4 wire map, §5 data model, §7 view acceptance).
-> **Source of truth for behaviour:** the 63-view standalone `agentnetwork-live-v2.html`.
+```{note}
+**Part of a 10-file prompt set** for **AgentNetwork.live — Live v2 Unified**.
+Companion files: `00-MASTER.md` (index), `01-KERNEL.md` (the shared kernel you must port), `AgentNetwork-Live-v2-MASTER-BLUEPRINT-BUILD-PROMPT.md` (the full blueprint, §4 wire map, §5 data model, §7 view acceptance).
+**Source of truth for behaviour:** the 63-view standalone `agentnetwork-live-v2.html`.
+```
 
 ## 0. Shared contract (identical in every prompt)
 

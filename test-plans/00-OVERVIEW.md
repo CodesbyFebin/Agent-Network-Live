@@ -1,10 +1,13 @@
+(test-plans-index)=
 # 00 · TEST PLAN — OVERVIEW
 
 This folder holds **one test plan per platform** plus the cross-cutting security/qualification plan. Each plan lists its scope, the levels it runs, the numbered test cases, the fixtures, the commands and the exit criteria.
 
-> **Part of the AgentNetwork.live — Live v2 Unified test plan set** (10 files).
-> Companion: `AgentNetwork-Live-v2-MASTER-BLUEPRINT-BUILD-PROMPT.md` (blueprint §10 = suites and CI gates), `prompts/` (the build prompts).
-> Test IDs are stable: `KER-…` kernel · `API-…` server · `WEB-…` web · `LNX-…` Linux · `MAC-…` macOS · `WIN-…` Windows · `AND-…` Android · `CLI-…` CLI/MCP · `SEC-…` security/qualification.
+```{note}
+**Part of the AgentNetwork.live — Live v2 Unified test plan set** (10 files).
+Companion: `AgentNetwork-Live-v2-MASTER-BLUEPRINT-BUILD-PROMPT.md` (blueprint §10 = suites and CI gates), `prompts/` (the build prompts).
+Test IDs are stable: `KER-…` kernel · `API-…` server · `WEB-…` web · `LNX-…` Linux · `MAC-…` macOS · `WIN-…` Windows · `AND-…` Android · `CLI-…` CLI/MCP · `SEC-…` security/qualification.
+```
 
 ## Conventions (same in every file)
 
