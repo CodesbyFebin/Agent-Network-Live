@@ -140,6 +140,10 @@ jobs:
         working-directory: ultimate7
         timeout-minutes: 5
         run: ANL_RUST_BIN=rust/target/release/anl-gateway node --test tests/postgres-failover.mjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - name: Build official Apache RocketMQ Java SDK bridge
         working-directory: ultimate7
         run: mvn -B -q -f integrations/rocketmq/pom.xml package
