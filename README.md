@@ -68,6 +68,17 @@ myst build --html         # static site → _build/html
 
 See `docs/building-the-book.md` for the toc, the MyST conventions (admonitions, labels, cross-references) and the CI workflow (`.github/workflows/book.yml`).
 
+## Releases
+
+| Package | Identity |
+|---|---|
+| **RC3 master — accepted for Linux x86-64 distribution** `AgentNetwork-Live-Ultimate-7.0-MAX-FEDERATION-RC3-MASTER-glibc234.zip` | 10,345,683 B · 115 entries · SHA-256 `a7fbb6dc1a1a1dc9323d8ce32dc03b05b43225d7abd4291dfd3d09d514834bcd` · binary from CI run 52428797602, build head `f3421a7` |
+| RC4 candidate (draft PR #1) `AgentNetwork-Live-Ultimate-7.0-MAX-FEDERATION-RC4-MASTER-CANDIDATE.zip` | 126 files · SHA-256 `7cefc1a871176d43ab32e369211a85e48221695cb55f9f7e33ea092e73d98c5c` · head `9780938` |
+| RC2 `AgentNetwork-Live-Ultimate-7.0-MAX-NATIVE-RC2-MASTER.zip` | superseded — its Linux binary needed glibc 2.39 |
+
+The accepted RC3 **glibc234** archive supersedes the original RC3 master: the bundled Linux x86-64 gateway is built on Ubuntu 22.04 (glibc 2.35) and needs **glibc 2.34 or newer** — Ubuntu 22.04+, Debian 12+, Fedora 36+, RHEL 9+. Its internal checksums are 114/114, source integrity 63/63, and the maximum required GLIBC symbol is 2.34. Everything else in the archive is unchanged from the RC3 build.
+
+
 ## License
 
 Apache-2.0 — see [LICENSE](LICENSE).
