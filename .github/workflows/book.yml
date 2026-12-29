@@ -53,7 +53,19 @@ jobs:
         run: npm install -g mystmd@1.15.0
       - name: Build the book (HTML)
         working-directory: src
+        env:
+          # GitHub Pages project site: the book is served under /Agent-Network-Live/
+          BASE_URL: /Agent-Network-Live
         run: myst build --html
+      # mystmd writes the renderer host (http://pre.render) and drops the base
+      # path in sitemap.xml / robots.txt (upstream bug, mystmd 1.15); fix both.
+      - name: Fix sitemap and robots host
+        working-directory: src/_build/html
+        run: |
+          for f in sitemap.xml robots.txt; do
+            [ -f "$f" ] && sed -i 's|http://pre.render|https://codesbyfebin.github.io/Agent-Network-Live|g' "$f"
+          done
+          head -c 300 sitemap.xml || true
       - name: Upload the Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
