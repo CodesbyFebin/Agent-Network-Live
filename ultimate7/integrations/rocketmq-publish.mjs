@@ -22,7 +22,7 @@ export async function javaBridge({jar,endpoint,topic,eventId,payload,payloadDige
   child.on('error',()=>finish(Error('Java SDK process unavailable')));
   child.stdin.on('error',()=>{});child.stdin.end(payload);
   child.on('close',code=>{
-   if(code!==0)return finish(Error('RocketMQ SDK refused; lease not acknowledged'));
+   if(code!==0){if(local&&env.ANL_MQ_CI_DIAGNOSTICS==='yes'&&!env.ANL_MQ_ACCESS_KEY&&!env.ANL_MQ_SECRET_KEY)console.error('Isolated broker SDK diagnostics: '+err.slice(-1800));return finish(Error('RocketMQ SDK refused; lease not acknowledged'))}
    const pattern=mode==='verify'?/^ANL_RECEIVED_SHA256=([0-9a-f]{64})$/m:/^ANL_MESSAGE_ID=([A-Za-z0-9_.:-]{1,128})$/m;
    const match=output.match(pattern);if(!match)return finish(Error('SDK success marker absent'));finish(null,match[1])
   });
