@@ -3,7 +3,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
-import {mkdtempSync,rmSync,existsSync} from 'node:fs';
+import {mkdtempSync,rmSync,existsSync,writeFileSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {resolve,join} from 'node:path';
 import {randomBytes,createHash} from 'node:crypto';
@@ -75,6 +75,24 @@ test('PostgreSQL authoritative encrypted CAS, concurrent gateway fencing, synchr
  const final=ok(await c.req('/api/v1/bundle'));assert.equal(verifyBundle(final,init.keyPin,init.tenant,final.checkpoint.head).valid,true);
  assert.equal(final.ledger[before.checkpoint.count-1].hash,before.checkpoint.head);
  const g=ok(await c.req('/health')).generation;
+ // Stage the real hosted ingress over the promoted PG authority, with a pinned
+ // retained prefix from before failure. Test locally, not on Hostinger.
+ const {startEdge}=await import('../edge/hosted.mjs');
+ const anchorPath=join(dir,'retained.json'),tokenPath=join(dir,'verify-token');
+ const anchor=JSON.stringify({tenant:init.tenant,keyPin:init.keyPin,count:before.checkpoint.count,head:before.checkpoint.head});
+ writeFileSync(anchorPath,anchor,{mode:0o600});writeFileSync(tokenPath,init.token,{mode:0o600});
+ const edge=await startEdge({binary:bin,binarySha:createHash('sha256').update(readFileSync(bin)).digest('hex'),dataDir:dir,
+  trustPath:anchorPath,trustSha:createHash('sha256').update(anchor).digest('hex'),tokenPath,origin:'https://anl-staging.test',
+  postgres:{namespace:'workspace',keyFile:key,keyPin:init.keyPin,minGeneration:g,env:env(standby)}});
+ try{
+  const address='http://127.0.0.1:'+edge.port;
+  const health=await fetch(address+'/healthz',{headers:{Host:'anl-staging.test'}});assert.equal(health.status,200);assert.equal((await health.json()).startupTrustVerified,true);
+  const unauth=await fetch(address+'/api/v1/status',{headers:{Host:'anl-staging.test'}});assert.equal(unauth.status,401);
+  const data=await fetch(address+'/api/v1/source?digest='+stored.digest,{headers:{Host:'anl-staging.test',Authorization:'Bearer '+init.token}});assert.equal(data.status,200);assert.equal((await data.json()).content,secret);
+ }finally{await edge.close()}
+ assert.equal(ok(await c.req('/api/v1/source?digest='+stored.digest)).content,secret);
+ console.log('Actual hosted edge launched from promoted PostgreSQL authority, verified retained ledger, authenticated CAS, and staged shutdown without state loss');
+
  // A separately retained generation floor and cryptographic envelope detect stale/mutated rows.
  const stale=spawnSync(bin,['pg-authority','inspect','workspace',key,init.keyPin,String(g+1)],{env:{...process.env,...env(standby)},encoding:'utf8'});assert.notEqual(stale.status,0);
  pg(standby,"UPDATE anl_authority.snapshots SET envelope=set_byte(envelope,25,get_byte(envelope,25)#1) WHERE namespace='workspace'");

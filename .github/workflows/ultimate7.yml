@@ -312,3 +312,6 @@ jobs:
           done
           test "$ready" = 1
           ANL_MQ_ENDPOINT=127.0.0.1:8081 ANL_MQ_TOPIC=ANL_TEST ANL_MQ_VERIFY_GROUP=ANL_VERIFY ANL_MQ_LOCAL_PLAINTEXT=yes ANL_MQ_CI_DIAGNOSTICS=yes ANL_RUST_BIN=rust/target/debug/anl-gateway node --test --test-name-pattern='Actual RocketMQ SDK' tests/rocketmq-live.mjs
+      - name: Actual isolated RocketMQ TLS and ACL qualification
+        timeout-minutes: 7
+        run: bash scripts/qualify-rocketmq-secure.sh

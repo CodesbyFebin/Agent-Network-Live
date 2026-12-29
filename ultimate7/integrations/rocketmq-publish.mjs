@@ -1,6 +1,7 @@
 // Real Apache RocketMQ gRPC SDK bridge. No broker connection unless a live native lease
 // and administrator-pinned endpoint/topic/client digest are present.
 import {gateway,digest,assert,readTrust} from './client.mjs';
+import {probeBrokerTls} from './rocketmq-trust.mjs';
 import {readFile,stat,mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -22,7 +23,7 @@ export async function javaBridge({jar,endpoint,topic,eventId,payload,payloadDige
   child.on('error',()=>finish(Error('Java SDK process unavailable')));
   child.stdin.on('error',()=>{});child.stdin.end(payload);
   child.on('close',code=>{
-   if(code!==0){if(local&&env.ANL_MQ_CI_DIAGNOSTICS==='yes'&&!env.ANL_MQ_ACCESS_KEY&&!env.ANL_MQ_SECRET_KEY)console.error('Isolated broker SDK diagnostics: '+err.slice(-1800));return finish(Error('RocketMQ SDK refused; lease not acknowledged'))}
+   if(code!==0){if(/PERMISSION_DENIED|UNAUTHENTICATED/.test(err+'\n'+output))return finish(Error('RocketMQ SDK authorization refused'));if(local&&env.ANL_MQ_CI_DIAGNOSTICS==='yes'&&!env.ANL_MQ_ACCESS_KEY&&!env.ANL_MQ_SECRET_KEY)console.error('Isolated broker SDK diagnostics: '+err.slice(-1800));return finish(Error('RocketMQ SDK refused; lease not acknowledged'))}
    const pattern=mode==='verify'?/^ANL_RECEIVED_SHA256=([0-9a-f]{64})$/m:/^ANL_MESSAGE_ID=([A-Za-z0-9_.:-]{1,128})$/m;
    const match=output.match(pattern);if(!match)return finish(Error('SDK success marker absent'));finish(null,match[1])
   });
@@ -31,12 +32,14 @@ export async function javaBridge({jar,endpoint,topic,eventId,payload,payloadDige
 export async function publish({origin,token,jar,endpoint,topic,eventId,epoch,trust,env=process.env}){
  const st=await stat(jar);assert(st.isFile()&&st.size<=128*1024*1024,'Bounded SDK JAR required');
  const j=await readFile(jar),clientDigest=digest(j);assert(clientDigest===env.ANL_MQ_JAR_SHA256,'Explicit independently pinned SDK JAR digest required');
+ const local=env.ANL_MQ_LOCAL_PLAINTEXT==='yes';let tlsPreflight=null;
+ if(!local){assert(env.ANL_MQ_ACCESS_KEY&&env.ANL_MQ_SECRET_KEY,'Authenticated broker credentials required');tlsPreflight=await probeBrokerTls(endpoint,env)}
  const api=await gateway(origin,token,trust);
  const ex=await api.command({type:'stack.event.export',id:eventId,epoch,endpointDigest:digest(endpoint),topic,clientDigest});
  assert(ex.eventId===eventId&&ex.payloadDigest===digest(ex.payload)&&ex.leaseUntil-Date.now()>27000,'Insufficient live lease or invalid export');
  const dir=await mkdtemp(join(tmpdir(),'anl-broker-'));let messageId;try{const pinned=join(dir,'pinned.jar');await writeFile(pinned,j,{mode:0o600,flag:'wx'});messageId=await javaBridge({jar:pinned,endpoint,topic,eventId,payload:ex.payload,payloadDigest:ex.payloadDigest,env})}finally{await rm(dir,{recursive:true,force:true})}
  const recorded=await api.command({type:'stack.event.published',id:eventId,epoch,payloadDigest:ex.payloadDigest,messageId});
- return {eventId,messageId,payloadDigest:ex.payloadDigest,payload:ex.payload,head:recorded.head,trust:recorded.trust};
+ return {eventId,messageId,payloadDigest:ex.payloadDigest,payload:ex.payload,head:recorded.head,trust:recorded.trust,...(tlsPreflight?{tlsPreflight}:{})};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  (async()=>{const [origin,eventId,epoch,...rest]=process.argv.slice(2);assert(origin&&eventId&&epoch&&!rest.length,'Usage: node integrations/rocketmq-publish.mjs LOOPBACK_GATEWAY EVENT_ID EPOCH');
