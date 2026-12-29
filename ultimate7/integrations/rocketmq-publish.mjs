@@ -1,6 +1,6 @@
 // Real Apache RocketMQ gRPC SDK bridge. No broker connection unless a live native lease
 // and administrator-pinned endpoint/topic/client digest are present.
-import {gateway,digest,assert} from './client.mjs';
+import {gateway,digest,assert,readTrust} from './client.mjs';
 import {readFile,stat,mkdtemp,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -28,10 +28,10 @@ export async function javaBridge({jar,endpoint,topic,eventId,payload,payloadDige
   });
  });
 }
-export async function publish({origin,token,jar,endpoint,topic,eventId,epoch,env=process.env}){
+export async function publish({origin,token,jar,endpoint,topic,eventId,epoch,trust,env=process.env}){
  const st=await stat(jar);assert(st.isFile()&&st.size<=128*1024*1024,'Bounded SDK JAR required');
  const j=await readFile(jar),clientDigest=digest(j);assert(clientDigest===env.ANL_MQ_JAR_SHA256,'Explicit independently pinned SDK JAR digest required');
- const api=await gateway(origin,token);
+ const api=await gateway(origin,token,trust);
  const ex=await api.command({type:'stack.event.export',id:eventId,epoch,endpointDigest:digest(endpoint),topic,clientDigest});
  assert(ex.eventId===eventId&&ex.payloadDigest===digest(ex.payload)&&ex.leaseUntil-Date.now()>27000,'Insufficient live lease or invalid export');
  const dir=await mkdtemp(join(tmpdir(),'anl-broker-'));let messageId;try{const pinned=join(dir,'pinned.jar');await writeFile(pinned,j,{mode:0o600,flag:'wx'});messageId=await javaBridge({jar:pinned,endpoint,topic,eventId,payload:ex.payload,payloadDigest:ex.payloadDigest,env})}finally{await rm(dir,{recursive:true,force:true})}
@@ -41,5 +41,5 @@ export async function publish({origin,token,jar,endpoint,topic,eventId,epoch,env
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  (async()=>{const [origin,eventId,epoch,...rest]=process.argv.slice(2);assert(origin&&eventId&&epoch&&!rest.length,'Usage: node integrations/rocketmq-publish.mjs LOOPBACK_GATEWAY EVENT_ID EPOCH');
  const {ANL_MQ_JAR:jar,ANL_MQ_ENDPOINT:endpoint,ANL_MQ_TOPIC:topic,ANL_TOKEN:token}=process.env;assert(jar&&endpoint&&topic,'Explicit SDK JAR, endpoint and topic required');
- console.log(JSON.stringify(await publish({origin,token,jar,endpoint,topic,eventId,epoch:Number(epoch)}),null,2))})().catch(e=>{console.error(e.message);process.exitCode=1});
+ console.log(JSON.stringify(await publish({origin,token,jar,endpoint,topic,eventId,epoch:Number(epoch),trust:await readTrust(process.env.ANL_GATEWAY_TRUST_FILE)}),null,2))})().catch(e=>{console.error(e.message);process.exitCode=1});
 }

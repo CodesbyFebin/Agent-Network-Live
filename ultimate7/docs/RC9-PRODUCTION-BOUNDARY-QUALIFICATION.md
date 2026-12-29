@@ -8,9 +8,11 @@ All 3,923 direct skill documents remain metadata-only and quarantined. `stack.sk
 ## Linker-style read-only network transport
 The native admin `stack.route.set {hosts:[...]}` defines canonical DNS hosts HTTPS/443. `stack.transport.local.set {port,caDigest}` is an explicit separate loopback TLS-only policy, for an operator-owned test or local service. The bounded Node operator adapter invokes `stack.transport.authorize` with exact URL SHA-256, host/port and CA digest, makes one GET using the existing DNS pinning, TLS verification, no credentials, no redirects, no proxy, 180KB/10s limit, then records the response hash and media in `stack.transport.record`. Native grant is actor-bound, expires in 30s, cannot record twice, and refuses stale policy. Native receipt proves the operator recorded a result, not independent gateway-side execution. No raw response is output by this adapter. An in-flight network request cannot be undone by a later policy revocation; its record will be refused. No tunnel/VPN/routing manipulation is implemented.
 
+Both network adapters require an independently retained public JSON trust file containing `tenant`, `keyPin`, and the exact `publicKey` JWK from a separately verified bundle. Set `ANL_GATEWAY_TRUST_FILE` to this file; adapter validates every receipt signature, native actor, exact request hash, revision, and outcome before accepting it. Trust pins must not be derived from an unverified gateway.
+
 Run (only authorized endpoint):
 ```sh
-ANL_TOKEN=... node integrations/linker-read.mjs http://127.0.0.1:8787 https://your-authorized-host.example/path
+ANL_GATEWAY_TRUST_FILE=trusted-public.json ANL_TOKEN=... node integrations/linker-read.mjs http://127.0.0.1:8787 https://your-authorized-host.example/path
 ```
 For explicit loopback TLS, append `--local-ca path/to/public-ca.pem`; hash and approve that CA's actual bytes, plus exact ephemeral port. The normal gateway stays loopback-only.
 
@@ -22,7 +24,7 @@ sha256sum integrations/rocketmq/target/anl-rocketmq-1.0.0.jar
 ```
 Review dependency/control-plane trust before independently pinning the exact JAR. Configure admin `stack.broker.set {endpointDigest,topic,clientDigest}`, where endpointDigest hashes the exact host:port UTF-8 text and clientDigest hashes the exact JAR bytes. Grant no broad topic access. Store optional broker credentials locally in a secret store and inject only into the adapter environment, not chat/repo. Use TLS for remote endpoints; local plaintext is deliberately allowed only for explicit 127.0.0.1 CI/test mode. SDK TLS and broker authorization must be separately qualified in production, including any returned broker routes.
 
-A distinct reviewer approves a real artifact, then its owner enqueues the artifact and assigns a consumer, who claims a 60-second fenced lease. With `ANL_MQ_JAR`, `ANL_MQ_JAR_SHA256`, `ANL_MQ_ENDPOINT`, `ANL_MQ_TOPIC` and consumer `ANL_TOKEN` supplied locally:
+A distinct reviewer approves a real artifact, then its owner enqueues the artifact and assigns a consumer, who claims a 60-second fenced lease. With `ANL_GATEWAY_TRUST_FILE`, `ANL_MQ_JAR`, `ANL_MQ_JAR_SHA256`, `ANL_MQ_ENDPOINT`, `ANL_MQ_TOPIC` and consumer `ANL_TOKEN` supplied locally:
 ```sh
 node integrations/rocketmq-publish.mjs http://127.0.0.1:8787 EVENT_ID EPOCH
 ```

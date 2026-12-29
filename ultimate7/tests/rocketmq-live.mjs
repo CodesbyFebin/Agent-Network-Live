@@ -14,7 +14,7 @@ test('Actual RocketMQ SDK sends a native pinned reviewed artifact event, receive
  assert.ok(endpoint&&topic&&process.env.ANL_MQ_VERIFY_GROUP,'Actual dedicated local broker required');
  const clientDigest=digest(readFileSync(jar)),env={...process.env,ANL_MQ_JAR_SHA256:clientDigest};
  const f=await nativeFixture();t.after(f.close);
- const p=ok(await f.command({type:'principal.create',role:'operator'}));
+ const p=ok(await f.command({type:'principal.create',role:'operator'}));const trust={tenant:f.init.tenant,keyPin:f.init.keyPin,publicKey:ok(await f.request('/api/v1/bundle')).publicKey};
  const source=ok(await f.command({type:'source.put',content:'Reviewed local integration artifact'},{token:p.token}));
  const r=ok(await f.command({type:'stack.register',upstream:'ARTEX',digest:source.digest,skillId:null},{token:p.token}));
  ok(await f.command({type:'stack.review',id:r.item.id,digest:source.digest,approve:true}));
@@ -25,7 +25,7 @@ test('Actual RocketMQ SDK sends a native pinned reviewed artifact event, receive
  const receiving=javaBridge({jar,endpoint,topic,eventId:event.id,payload,payloadDigest,mode:'verify',env});
  receiving.catch(()=>{});await new Promise(r=>setTimeout(r,3000));
  const lease=ok(await f.command({type:'stack.event.claim',id:event.id,ttlMs:60000},{token:p.token})).event;
- const sent=await publish({origin:f.url,token:p.token,jar,endpoint,topic,eventId:event.id,epoch:lease.epoch,env});
+ const sent=await publish({origin:f.url,token:p.token,jar,endpoint,topic,eventId:event.id,epoch:lease.epoch,trust,env});
  assert.equal(sent.payload,payload);assert.equal(sent.payloadDigest,payloadDigest);assert.match(sent.messageId,/^[A-Za-z0-9_.:-]+$/);
  assert.equal(await receiving,payloadDigest);
  const b=ok(await f.request('/api/v1/bundle'));assert.equal(verifyBundle(b,f.init.keyPin,f.init.tenant,b.checkpoint.head).valid,true);

@@ -290,10 +290,11 @@ test('RC9 paged quarantined catalog, native transport authorization and actual l
  const port=tls.address().port,url='https://127.0.0.1:'+port+'/observation';
  const search=ok(await f.command({type:'stack.skill.search',query:'360-feedback',offset:0}));assert.ok(search.records.some(r=>r.id==='360-feedback-system'));assert.equal(search.executionAllowed,false);
  const operator=ok(await f.command({type:'principal.create',role:'operator'}));
+ const trust={tenant:f.init.tenant,keyPin:f.init.keyPin,publicKey:ok(await f.request('/api/v1/bundle')).publicKey};
  assert.equal((await f.command({type:'stack.transport.local.set',port,caDigest:createHash('sha256').update(ca).digest('hex')},{token:operator.token})).status,403);
- await assert.rejects(readApproved({origin:f.url,token:operator.token,url,ca}),/403/);assert.equal(hits,0);
+ await assert.rejects(readApproved({origin:f.url,token:operator.token,url,ca,trust}),/403/);assert.equal(hits,0);
  ok(await f.command({type:'stack.transport.local.set',port,caDigest:createHash('sha256').update(ca).digest('hex')}));
- const observed=await readApproved({origin:f.url,token:operator.token,url,ca});assert.equal(hits,1);assert.equal(observed.responseDigest,sha(raw));assert.equal(observed.bytes,Buffer.byteLength(raw));
+ const observed=await readApproved({origin:f.url,token:operator.token,url,ca,trust});assert.equal(hits,1);assert.equal(observed.responseDigest,sha(raw));assert.equal(observed.bytes,Buffer.byteLength(raw));
  const b=ok(await f.request('/api/v1/bundle'));assert.equal(verifyBundle(b,f.init.keyPin,f.init.tenant,b.checkpoint.head).valid,true);
  const grant=Object.values(b.state.stackTransportGrants).find(g=>g.state==='recorded');
  assert.equal((await f.command({type:'stack.transport.record',id:grant.id,endpointDigest:grant.endpointDigest,responseDigest:sha(raw),bytes:raw.length,media:'application/json'},{token:operator.token})).status,409);
