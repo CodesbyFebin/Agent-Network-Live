@@ -1,4 +1,6 @@
+
 # AgentNetwork.live
+<img width="1525" height="699" alt="agentnetwork-live-logo-icon-green" src="https://github.com/user-attachments/assets/68d63b8d-4f7a-445d-b335-049d9686a079" />
 
 **The live network for autonomous agents. Proof over Promises.**
 
