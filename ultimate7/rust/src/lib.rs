@@ -1,4 +1,8 @@
 //! Pure verification building blocks. No server authority until compiled and parity-qualified.
+
+// R7 (AutoVerify + ReplayX) — pure modules, parity reference: the TypeScript standalone.
+pub mod autoverify;
+pub mod replayx;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
