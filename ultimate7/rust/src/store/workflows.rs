@@ -1,5 +1,6 @@
 //! New signed workflows. All writes run inside Store::command's single CAS transaction.
 use super::*;
+mod stack;
 fn extend<'a>(s:&'a mut V,key:&str)->R<&'a mut serde_json::Map<String,V>>{
  if s.get(key).is_none(){s[key]=json!({});}
  s[key].as_object_mut().ok_or_else(||Error(503,"Invalid extension map".into()))
@@ -8,7 +9,7 @@ fn limit(s:&V,key:&str,n:usize)->R<()>{if s[key].as_object().map_or(0,|m|m.len()
 fn read_ext<'a>(s:&'a V,k:&str,id:&V)->R<&'a V>{let id=identity(id)?;s[k].get(id).ok_or_else(||Error(404,"Record missing".into()))}
 fn branch(v:&V)->R<&str>{let b=text(v,1,64)?;if !b.bytes().all(|x|x.is_ascii_alphanumeric()||b"-_.".contains(&x))||b=="."||b==".."{return bad(422,"Invalid branch")}Ok(b)}
 impl Store {
- pub fn features(&self,a:&Actor)->R<V>{let r=self.row(&a.tenant)?;self.check_auth(a,&r.state)?;Ok(json!({"schema":"anl.features.v1","authority":"rust","ui":"pinned","sessionLifecycle":true,"postgresAuthority":false,"checkpointReplication":"operator-cli","autoVerify":"signed-task-review","replayX":"signed-policy-counterfactual","sourceCas":"tenant-encrypted","sourceReview":"distinct-reviewer","hunt":"local-cas-only","arbitraryExecution":false,"remoteProviders":"not-configured"}))}
+ pub fn features(&self,a:&Actor)->R<V>{let r=self.row(&a.tenant)?;self.check_auth(a,&r.state)?;Ok(json!({"schema":"anl.features.v1","authority":"rust","ui":"pinned","sessionLifecycle":true,"postgresAuthority":false,"checkpointReplication":"operator-cli","autoVerify":"signed-task-review","replayX":"signed-policy-counterfactual","sourceCas":"tenant-encrypted","sourceReview":"distinct-reviewer","hunt":"local-cas-only","arbitraryExecution":false,"remoteProviders":"not-configured","stackCatalog":"nine-pinned-upstreams","stackReview":"signed-quarantine","stackEvents":"local-fenced","stackEvaluation":"offline-only"}))}
  fn read_cas(&self,s:&V,a:&Actor,d:&str)->R<String>{
  let obj=s["sourceObjects"].get(d).ok_or_else(||Error(404,"Source object missing".into()))?;
  if a.role!="admin"&&obj["owner"]!=a.id{return bad(403,"Source owner mismatch")}
@@ -108,7 +109,7 @@ impl Store {
  }).take(100).collect::<Vec<_>>();
  let report=json!({"source":d,"findings":findings,"scope":id,"networkEffects":0,"kind":"static-review-heuristics"});let h=extend(s,"huntScopes")?.get_mut(id).unwrap();h["used"]=json!(true);h["report"]=report.clone();Ok(json!({"status":"reviewed","report":report}))
  },
- _=>bad(422,"Unknown command; protected generic writes forbidden")
+ _=>self.stack_command(s,a,c,at)
  }
  }
 }

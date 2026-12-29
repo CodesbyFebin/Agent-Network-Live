@@ -38,3 +38,7 @@ See [R0–R9 phase review](docs/BLUEPRINT-R0-R9-QUALIFICATION.md) for original T
 ## RC7 native workflow increment
 
 See [RC7–RC11 native workflow qualification](docs/RC7-RC11-NATIVE-WORKFLOW-QUALIFICATION.md) for actual sessions/rate limits, fixed worker isolation, PostgreSQL checkpoint replication, AutoVerify, ReplayX, CAS review, defensive local static scope and the Node SDK. This is not a production release or a PostgreSQL primary authority.
+
+## RC8 audited upstream capability stack
+
+See [nine-source audit and native capability merge](docs/RC8-NINE-UPSTREAM-AUDIT-AND-MERGE.md). Audited snapshot pins, quarantined skill metadata, offline evidence evaluation, dependency plans, local fenced event workflow and deny-default network intent. No upstream executables, stealth automation, offensive execution or live provider claims.

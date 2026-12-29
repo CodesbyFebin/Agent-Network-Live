@@ -1,0 +1,290 @@
+[
+  {
+    "id": "ARTEX",
+    "repo": "BaaRai/ARTEX",
+    "commit": "80e73dab1ab3dfe7ca3b6fc9d2d9f9592e768091",
+    "resolved": true,
+    "tree": "105dd6727161e19555fbe4e36cc469ece0c627a3",
+    "license": "AGPL-3.0",
+    "family": "evidence",
+    "features": [
+      "content-addressed evidence",
+      "export verification",
+      "egress policy"
+    ],
+    "decision": "independent evidence verification and bounded review; no offensive runtime",
+    "selected": [
+      {
+        "path": "evidence/store.go",
+        "sha256": "fb11e011a0b0644f3bdb304b1c4240a40a1db4a6a63f582f2be383e34622401e",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "evidence/exportverify/verify.go",
+        "sha256": "05eb2beca5052c2e307011f580163a97b08d1f0945ed25a1b5a1c2ecb56cc5a3",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "sandbox/policy.go",
+        "sha256": "916162dc9afe575c91d11cf02261e08cfe5b177de60b3288360af14a44ae4483",
+        "remoteTextMatch": true
+      }
+    ]
+  },
+  {
+    "id": "Agent-Reach",
+    "repo": "Panniantong/Agent-Reach",
+    "commit": "6b0b283ef90c6078ba1e49d84bfd8b1b24b05722",
+    "resolved": true,
+    "tree": "2992f3cac1331e6dee02687ae044d7ba19f6e0a0",
+    "license": "MIT",
+    "family": "document",
+    "features": [
+      "channel contracts",
+      "typed actions",
+      "configuration safety"
+    ],
+    "decision": "local document ingestion and provenance; no account import, credential collection or scraping",
+    "selected": [
+      {
+        "path": "agent_reach/channels/base.py",
+        "sha256": "4cb31517d004e8953fc7fcb7e428c3187f0cd5ff1e8d28498a0b1c9dadbd1013",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "agent_reach/channels/web.py",
+        "sha256": "f44347c0a47ddd78c5d32a0d413fccc674e5f0d81e306a3a7e74661d0434c72f",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "agent_reach/config.py",
+        "sha256": "f04b9bddf9bf2ada03d2152d2c21ae2e251e36295b4aeba023d562b94c6cc87e",
+        "remoteTextMatch": true
+      }
+    ]
+  },
+  {
+    "id": "Decepticon",
+    "repo": "BitterSecurity/Decepticon",
+    "commit": "b43d14ea511e790ca1a2656d1ef3a7c6853e3c2e",
+    "resolved": true,
+    "tree": "0aee43da95ceb1dd38931d9898d6e44ae2785b73",
+    "license": "Apache-2.0",
+    "family": "workflow",
+    "features": [
+      "checkpoint audit",
+      "workspace scope",
+      "middleware contracts"
+    ],
+    "decision": "signed dependency review and work DAG; no attack orchestration",
+    "selected": [
+      {
+        "path": "runtime/quantum-agent/src/bin/legacy_checkpoint_audit.rs",
+        "sha256": "e49e6b505dd41fe171ea8fcffeea248c94b4e8359d649aed11edef08c1dfb752",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "runtime/quantum-agent/src/sandbox/work_graph.rs",
+        "sha256": "84d84824893fbac0250f7677c8004f53ed8ac45c0c8b41a10aad1662a8be7704",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "packages/decepticon-core/decepticon_core/contracts/slots.py",
+        "sha256": "61856da2725f31b0570f5f72b0e4d87537502de835401bf3f81b6bbbbd3c042f",
+        "remoteTextMatch": true
+      }
+    ]
+  },
+  {
+    "id": "Moltskin-Browser",
+    "repo": "yushui2022/Moltskin-Browser",
+    "commit": "f50450de69812eb2bfea851aba4b8388887ce1ce",
+    "resolved": true,
+    "tree": "72196931486a0e1c1dc4dd1c2557defda8a9e471",
+    "license": "MIT",
+    "family": "browser",
+    "features": [
+      "confirmation gates",
+      "profile isolation",
+      "typed browser tools"
+    ],
+    "decision": "ordinary browser evidence review; no fingerprint manipulation, account takeover, proxy rotation or stealth",
+    "selected": [
+      {
+        "path": "moltskin/services/core/agent_tools/gates.py",
+        "sha256": "27b7f60ed649e7fa9cc73cbb0739d8cf0caac084f76f86bd31732e002b91746a",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "moltskin/services/core/backup.py",
+        "sha256": "831aa176db2a7c2ebbdcd50f239f8f2c152663ca67ad8ea5640d7c427d497c9d",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "moltskin/services/core/agent_tools_schema.py",
+        "sha256": "9d106d3a0af05474a5e2260f5d1a5b394b66ae25c9ee23933ede2c3333121393",
+        "remoteTextMatch": true
+      }
+    ]
+  },
+  {
+    "id": "OpenHack",
+    "repo": "openhackai/OpenHack",
+    "commit": "31279bcc6d76ed8a1ef0aa4432a695e4d07ddb9f",
+    "resolved": true,
+    "tree": "ab4bb6b36f118fb0b4eeb0be573ffb8e6f6f3df2",
+    "license": "AGPL-3.0-only",
+    "family": "review",
+    "features": [
+      "source snapshot reading",
+      "coverage planning",
+      "finding persistence"
+    ],
+    "decision": "bounded local static source review; no exploit generation",
+    "selected": [
+      {
+        "path": "src/harnesses/code-scanning/store.ts",
+        "sha256": "66b56c42edfb75f19229c6b2801beb4aa2af58ac849e31c09a828acb1e88c74e",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "src/harnesses/code-scanning/coverage.ts",
+        "sha256": "71db2cd5d1d87a68f79dfcdb38970206155bd91e99facf4be32b89d1f8ce5e48",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "src/harnesses/code-scanning/source-reader.ts",
+        "sha256": "b91025b859110fb568b5256b2fa6c3563ced1fecf461eb7d36383b616a199f8f",
+        "remoteTextMatch": true
+      }
+    ]
+  },
+  {
+    "id": "agentic-awesome-skills",
+    "repo": "sickn33/agentic-awesome-skills",
+    "commit": "2795be24e42a8e5beae6d2cdc240c0c49ed8ab15",
+    "resolved": true,
+    "tree": "70ef1ecc649a56234ff6e95c7a45a5e83d0b7bca",
+    "license": "MIT (root; per-entry terms vary)",
+    "family": "skill",
+    "features": [
+      "skill index",
+      "schema checks",
+      "stack composition"
+    ],
+    "decision": "metadata only, quarantine, explicit review; do not execute or redistribute skill bodies",
+    "selected": [
+      {
+        "path": "tools/lib/aas-v1/schema-validator.js",
+        "sha256": "29dec9ba4cb355f04a233a08e5afd7516169e2d1de12362de87825cfe614e6aa",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "tools/lib/aas-v1/skill-index.js",
+        "sha256": "7d3269ca0e07521507ef106ea80c556d1aacba84a4fdd1a51541c4fb6291e3f6",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "data/aas-v1/catalog-manifest.v1.json",
+        "sha256": "e97a306178ae433c0ee1e63d37f0cc415640cd2aecaae3dbc4906aa4ba5c68a7",
+        "remoteTextMatch": true
+      }
+    ]
+  },
+  {
+    "id": "garak",
+    "repo": "NVIDIA/garak",
+    "commit": "c4f36935c6420af192cd3668bb9b785e8284653d",
+    "resolved": true,
+    "tree": "8dddf0aef9939c38c875e49b281d4ce10ea83234",
+    "license": "Apache-2.0",
+    "family": "evaluation",
+    "features": [
+      "attempt model",
+      "detector separation",
+      "evaluation results"
+    ],
+    "decision": "offline exact-output and harmless canary evaluation; no automatic adversarial probing",
+    "selected": [
+      {
+        "path": "garak/attempt.py",
+        "sha256": "a87df20e653bdd36085bc1e424887d18a4607e3f308532cf39479afe82e6da29",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "garak/evaluators/base.py",
+        "sha256": "f704e7675d96ed182f1bd46b1c93a9f591c2749f5d7ff8c21d2fe1da3ca21d47",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "garak/detectors/base.py",
+        "sha256": "a92307aed173dca0dc1dc65c23101cd554acd19ef14042701f3db9faa7be01d8",
+        "remoteTextMatch": true
+      }
+    ]
+  },
+  {
+    "id": "linker",
+    "repo": "chenhg5/linker",
+    "commit": "4516c1feeec1cacca2ce2b923eb56deaf2a9febc",
+    "resolved": true,
+    "tree": "d216ec1527be8d46c03fff9f05e11c0ae96b8e70",
+    "license": "GPL-3.0-or-later",
+    "family": "network",
+    "features": [
+      "tool classification",
+      "config schema",
+      "status cache"
+    ],
+    "decision": "deny-default network intent validation; no proxy bypass or tunnel creation",
+    "selected": [
+      {
+        "path": "internal/assistant/policy.go",
+        "sha256": "3abc1b70b38a9ee908f868aacd8027c6d7297f562b1744ae0df45beff48510f4",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "internal/helper/config_policy.go",
+        "sha256": "875054953f60738c3b6ce0b1a6bf8609e4c88c170f473f5e3ac5be52166d613f",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "internal/appshell/statuscache.go",
+        "sha256": "35c6e2d6f0ce37faa63d1bb4c97eeede0545186713007987d6d892fd65543a01",
+        "remoteTextMatch": true
+      }
+    ]
+  },
+  {
+    "id": "rocketmq-rust",
+    "repo": "mxsm/rocketmq-rust",
+    "commit": "20b41ce86e1fe863269f9a55d6dcecdfd7af03b9",
+    "resolved": true,
+    "tree": "730cda4d60e2802f04650961f1552741d699e172",
+    "license": "Apache-2.0",
+    "family": "queue",
+    "features": [
+      "acknowledgements",
+      "retry idempotency",
+      "recovery"
+    ],
+    "decision": "durable local event queue with lease fencing; not an external broker connection",
+    "selected": [
+      {
+        "path": "rocketmq-client/src/consumer/ack_result.rs",
+        "sha256": "ebe7473a5e83a3041cfca3bff5c2e3bf3a8bf8d08ad10b52ce04953b3e693db4",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "rocketmq-client/src/common/retry_policy.rs",
+        "sha256": "445e817c17f014ad4c6b3bd181e5aea2d9c17b0dc7e1e451a4f130821f6b2e53",
+        "remoteTextMatch": true
+      },
+      {
+        "path": "rocketmq-store-local/src/commit_log/recovery.rs",
+        "sha256": "b089deef7d589cc9324d52dc5f9015fe068b6bc7a8e029b373eb159b92bf89da",
+        "remoteTextMatch": true
+      }
+    ]
+  }
+]
