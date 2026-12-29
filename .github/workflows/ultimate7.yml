@@ -8,16 +8,36 @@ permissions:
   contents: read
 jobs:
   node:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: ultimate7
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref_name }}
-          fetch-depth: 1
-          persist-credentials: false
+      - name: Exact-head checkout (SHA-256 or SHA-1)
+        working-directory: .
+        shell: bash
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git check-ref-format "refs/heads/$BRANCH"
+          case "${#EXPECTED}" in
+            64) format=sha256 ;;
+            40) format=sha1 ;;
+            *) exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "refs/heads/$BRANCH"
+          unset GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_0 GIT_CONFIG_COUNT GH_TOKEN
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          git checkout --detach FETCH_HEAD
       - run: sha256sum -c ci-source.sha256
         working-directory: ultimate7
       - uses: actions/setup-node@v4
@@ -27,30 +47,70 @@ jobs:
       - run: npm run test:standalone
       - run: npm test
   rust:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: ultimate7/rust
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref_name }}
-          fetch-depth: 1
-          persist-credentials: false
+      - name: Exact-head checkout (SHA-256 or SHA-1)
+        working-directory: .
+        shell: bash
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git check-ref-format "refs/heads/$BRANCH"
+          case "${#EXPECTED}" in
+            64) format=sha256 ;;
+            40) format=sha1 ;;
+            *) exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "refs/heads/$BRANCH"
+          unset GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_0 GIT_CONFIG_COUNT GH_TOKEN
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          git checkout --detach FETCH_HEAD
       - run: sha256sum -c ci-source.sha256
         working-directory: ultimate7
       - run: cargo test --all-targets
   browser:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: ultimate7
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref_name }}
-          fetch-depth: 1
-          persist-credentials: false
+      - name: Exact-head checkout (SHA-256 or SHA-1)
+        working-directory: .
+        shell: bash
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git check-ref-format "refs/heads/$BRANCH"
+          case "${#EXPECTED}" in
+            64) format=sha256 ;;
+            40) format=sha1 ;;
+            *) exit 1 ;;
+          esac
+          git init --object-format="$format" .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c protocol.version=2 fetch --no-tags --depth=1 origin "refs/heads/$BRANCH"
+          unset GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_0 GIT_CONFIG_COUNT GH_TOKEN
+          test "$(git rev-parse FETCH_HEAD)" = "$EXPECTED"
+          git checkout --detach FETCH_HEAD
       - run: sha256sum -c ci-source.sha256
         working-directory: ultimate7
       - uses: actions/setup-node@v4
