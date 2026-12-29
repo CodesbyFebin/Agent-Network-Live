@@ -5,6 +5,7 @@ use axum::{Router,extract::{State,Request},body::to_bytes,http::{StatusCode,Head
 use serde_json::{Value as V,json};
 use std::{sync::{Arc,Mutex},path::Path,io::{self,BufRead,Read,Write},time::Duration};
 use store::{Store,Error,R,bad,shape,strv,int,verify_bundle,now,MAX_BODY};
+use anl_policy_evidence::autoverify;
 struct App{store:Mutex<Store>,html:String,sw:String,port:u16,rate:Mutex<(i64,u32)>}
 fn response(status:u16,v:V)->Response{(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),Json(v)).into_response()}
 fn err(e:Error)->Response{response(e.0,json!({"error":e.1}))}
@@ -52,7 +53,8 @@ fn print(v:&V)->R<()>{println!("{}",serde_json::to_string_pretty(v).map_err(|_|E
 async fn run()->R<()>{let args=std::env::args().skip(1).collect::<Vec<_>>();let cmd=args.first().map(String::as_str).unwrap_or("help");let file=args.get(1).map(String::as_str).unwrap_or("data/workspace.sqlite");
  if cmd=="__worker"{return store::worker(file)}
  if cmd=="git-proof"{return print(&git_proof::prove(Path::new(file),args.get(2).map(String::as_str).unwrap_or(""))?)}
- if cmd=="help"{println!("anl-gateway init [db] | serve [db] [port] [html] | status [db] | command [db] | bundle [db] | mcp [db] | git-proof [repo] [full-commit] | verify bundle.json keyPin tenant [head] | legacy-policy-audit input.json\nANL_TOKEN required for authenticated CLI; native server loopback only.");return Ok(())}
+ if cmd=="autoverify"{let x:V=serde_json::from_reader(std::fs::File::open(file)?).map_err(|_|Error(422,"Invalid task JSON".into()))?;let spec=x["spec"].as_str().unwrap_or("");let repo=x.get("repo").filter(|v|!v.is_null());let vector=x.get("vector").and_then(|v|v.as_str());let chain_ok=x["chainOk"].as_bool().unwrap_or(false);let min=x.get("minSpec").and_then(|v|v.as_u64()).unwrap_or(autoverify::DEFAULT_MIN_SPEC);let v=autoverify::verify(spec,repo,vector,chain_ok,min);return print(&serde_json::to_value(&v).map_err(|_|Error(503,"Serialization failed".into()))?)}
+ if cmd=="help"{println!("anl-gateway init [db] | serve [db] [port] [html] | status [db] | command [db] | bundle [db] | mcp [db] | git-proof [repo] [full-commit] | verify bundle.json keyPin tenant [head] | legacy-policy-audit input.json | autoverify task.json\nANL_TOKEN required for authenticated CLI; native server loopback only.");return Ok(())}
  if cmd=="legacy-policy-audit"{let mut raw=String::new();std::fs::File::open(file)?.take((MAX_BODY+1) as u64).read_to_string(&mut raw)?;if raw.len()>MAX_BODY{return bad(413,"Audit input too large")}let v:V=serde_json::from_str(&raw).map_err(|_|Error(422,"Invalid audit JSON".into()))?;shape(&v,&["state","query","at"])?;let report=anl_policy_evidence::legacy_policy::audit(&v["state"],&v["query"],strv(&v["at"])?).map_err(|e|Error(422,e))?;return print(&json!({"mode":"legacy-policy-audit-only","effects":0,"decision":report}))}
  if cmd=="verify"{let b:V=serde_json::from_reader(std::fs::File::open(file)?).map_err(|_|Error(422,"Invalid bundle JSON".into()))?;return print(&verify_bundle(&b,args.get(2).map(String::as_str).unwrap_or(""),args.get(3).map(String::as_str).unwrap_or(""),args.get(4).map(String::as_str))?)}
  let s=Store::open(Path::new(file),cmd=="init")?;if cmd=="init"{return print(&s.init()?)}
