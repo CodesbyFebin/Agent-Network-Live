@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import {resolve,join} from 'node:path';
 import {randomBytes,createHash} from 'node:crypto';
 import {verifyBundle} from '../server/core.mjs';
+import {request as httpRequest} from 'node:http';
 const bin=resolve(process.env.ANL_RUST_BIN||'rust/target/release/anl-gateway');
 const image='postgres:16',sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const run=(file,args,env={},input)=>{const p=spawnSync(file,args,{env:{...process.env,...env},input,encoding:'utf8',timeout:60000,maxBuffer:20*1024*1024});assert.equal(p.status,0,(p.stderr||String(p.error)).slice(0,300));return p.stdout.trim()};
@@ -85,10 +86,11 @@ test('PostgreSQL authoritative encrypted CAS, concurrent gateway fencing, synchr
   trustPath:anchorPath,trustSha:createHash('sha256').update(anchor).digest('hex'),tokenPath,origin:'https://anl-staging.test',
   postgres:{namespace:'workspace',keyFile:key,keyPin:init.keyPin,minGeneration:g,env:env(standby)}});
  try{
-  const address='http://127.0.0.1:'+edge.port;
-  const health=await fetch(address+'/healthz',{headers:{Host:'anl-staging.test'}});assert.equal(health.status,200);assert.equal((await health.json()).startupTrustVerified,true);
-  const unauth=await fetch(address+'/api/v1/status',{headers:{Host:'anl-staging.test'}});assert.equal(unauth.status,401);
-  const data=await fetch(address+'/api/v1/source?digest='+stored.digest,{headers:{Host:'anl-staging.test',Authorization:'Bearer '+init.token}});assert.equal(data.status,200);assert.equal((await data.json()).content,secret);
+  // Node fetch may override Host; use the actual HTTP transport with explicit canonical Host.
+  const call=(path,token)=>new Promise((res,rej)=>{const q=httpRequest({host:'127.0.0.1',port:edge.port,path,headers:{Host:'anl-staging.test',...(token?{Authorization:'Bearer '+token}:{})}},r=>{const parts=[];r.on('data',b=>parts.push(b));r.on('error',rej);r.on('end',()=>{try{res({status:r.statusCode,body:JSON.parse(Buffer.concat(parts))})}catch(e){rej(e)}})});q.on('error',rej);q.setTimeout(20000,()=>q.destroy(Error('Hosted staging request deadline')));q.end()});
+  const health=await call('/healthz');assert.equal(health.status,200);assert.equal(health.body.startupTrustVerified,true);
+  const unauth=await call('/api/v1/status');assert.equal(unauth.status,401);
+  const data=await call('/api/v1/source?digest='+stored.digest,init.token);assert.equal(data.status,200);assert.equal(data.body.content,secret);
  }finally{await edge.close()}
  assert.equal(ok(await c.req('/api/v1/source?digest='+stored.digest)).content,secret);
  console.log('Actual hosted edge launched from promoted PostgreSQL authority, verified retained ledger, authenticated CAS, and staged shutdown without state loss');

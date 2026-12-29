@@ -16,7 +16,7 @@ fn hex64(x:&str)->bool{x.len()==64&&x.bytes().all(|b|b.is_ascii_digit()||(b'a'..
 fn namespace(x:&str)->bool{(1..=48).contains(&x.len())&&x.bytes().all(|c|c.is_ascii_lowercase()||c.is_ascii_digit()||c==b'_'||c==b'-')}
 fn configuration()->R<()>{
  let host=std::env::var("PGHOST").unwrap_or_default();let mode=std::env::var("PGSSLMODE").unwrap_or_default();
- if host.is_empty()||host.contains(',')||["PGDATABASE","PGUSER"].iter().any(|k|std::env::var(k).map_or(true,|v|v.is_empty())){return bad(422,"Explicit single PGHOST, PGDATABASE and PGUSER required")}
+ if host.is_empty()||host.len()>253||!host.bytes().all(|b|b.is_ascii_alphanumeric()||b"._-".contains(&b))||["PGDATABASE","PGUSER"].iter().any(|k|std::env::var(k).map_or(true,|v|v.is_empty()||v.len()>63||!v.bytes().all(|b|b.is_ascii_alphanumeric()||b"_-".contains(&b)))){return bad(422,"Explicit single PGHOST, PGDATABASE and PGUSER required")}
  let test=std::env::var("ANL_PG_LOCAL_TEST").as_deref()==Ok("yes");
  if test {if host!="127.0.0.1"||mode!="disable"{return bad(422,"Local test requires loopback and PGSSLMODE=disable")}}
  else if mode!="verify-full"||std::env::var("PGSSLROOTCERT").map_or(true,|v|v.is_empty()){return bad(422,"PGSSLMODE=verify-full and explicit PGSSLROOTCERT required")}
@@ -27,7 +27,7 @@ fn configuration()->R<()>{
 fn pg(sql:String)->R<String>{
  configuration()?;
  let mut cmd=Command::new("psql");cmd.args(["-X","-w","-q","-t","-A","-v","ON_ERROR_STOP=1","-f","-"])
- .env("PGCONNECT_TIMEOUT","5").env("PGTARGETSESSIONATTRS","read-write")
+ .env("PGCONNECT_TIMEOUT","5").env("PGTARGETSESSIONATTRS","read-write").env("PGGSSENCMODE","disable")
  .env("PGOPTIONS","-c statement_timeout=20000 -c lock_timeout=5000 -c synchronous_commit=remote_apply")
  .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
  let mut child=cmd.spawn().map_err(|_|fail())?;

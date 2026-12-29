@@ -23,7 +23,7 @@ export async function javaBridge({jar,endpoint,topic,eventId,payload,payloadDige
   child.on('error',()=>finish(Error('Java SDK process unavailable')));
   child.stdin.on('error',()=>{});child.stdin.end(payload);
   child.on('close',code=>{
-   if(code!==0){if(/PERMISSION_DENIED|UNAUTHENTICATED/.test(err+'\n'+output))return finish(Error('RocketMQ SDK authorization refused'));if(local&&env.ANL_MQ_CI_DIAGNOSTICS==='yes'&&!env.ANL_MQ_ACCESS_KEY&&!env.ANL_MQ_SECRET_KEY)console.error('Isolated broker SDK diagnostics: '+err.slice(-1800));return finish(Error('RocketMQ SDK refused; lease not acknowledged'))}
+   if(code!==0){if(/(?:PERMISSION_DENIED|UNAUTHENTICATED|\bUnauthorizedException\b|\bForbiddenException\b)/.test(err+'\n'+output))return finish(Error('RocketMQ SDK authorization refused'));if(local&&env.ANL_MQ_CI_DIAGNOSTICS==='yes'&&!env.ANL_MQ_ACCESS_KEY&&!env.ANL_MQ_SECRET_KEY)console.error('Isolated broker SDK diagnostics: '+err.slice(-1800));const classes=[...new Set((err+'\n'+output).match(/\b[A-Za-z_$][A-Za-z0-9_$]{0,80}Exception\b/g)||[])].slice(0,12);return finish(Error('RocketMQ SDK refused; lease not acknowledged'+(classes.length?' ('+classes.join(', ')+')':'')))}
    const pattern=mode==='verify'?/^ANL_RECEIVED_SHA256=([0-9a-f]{64})$/m:/^ANL_MESSAGE_ID=([A-Za-z0-9_.:-]{1,128})$/m;
    const match=output.match(pattern);if(!match)return finish(Error('SDK success marker absent'));finish(null,match[1])
   });
@@ -33,10 +33,11 @@ export async function publish({origin,token,jar,endpoint,topic,eventId,epoch,tru
  const st=await stat(jar);assert(st.isFile()&&st.size<=128*1024*1024,'Bounded SDK JAR required');
  const j=await readFile(jar),clientDigest=digest(j);assert(clientDigest===env.ANL_MQ_JAR_SHA256,'Explicit independently pinned SDK JAR digest required');
  const local=env.ANL_MQ_LOCAL_PLAINTEXT==='yes';let tlsPreflight=null;
- if(!local){assert(env.ANL_MQ_ACCESS_KEY&&env.ANL_MQ_SECRET_KEY,'Authenticated broker credentials required');tlsPreflight=await probeBrokerTls(endpoint,env)}
+ if(!local)assert(env.ANL_MQ_ACCESS_KEY&&env.ANL_MQ_SECRET_KEY,'Authenticated broker credentials required');
  const api=await gateway(origin,token,trust);
  const ex=await api.command({type:'stack.event.export',id:eventId,epoch,endpointDigest:digest(endpoint),topic,clientDigest});
- assert(ex.eventId===eventId&&ex.payloadDigest===digest(ex.payload)&&ex.leaseUntil-Date.now()>27000,'Insufficient live lease or invalid export');
+ assert(ex.eventId===eventId&&ex.payloadDigest===digest(ex.payload)&&ex.leaseUntil-Date.now()>(local?27000:33000),'Insufficient live lease or invalid export');
+ if(!local){tlsPreflight=await probeBrokerTls(endpoint,env);assert(ex.leaseUntil-Date.now()>27000,'Insufficient remaining lease after TLS preflight')}
  const dir=await mkdtemp(join(tmpdir(),'anl-broker-'));let messageId;try{const pinned=join(dir,'pinned.jar');await writeFile(pinned,j,{mode:0o600,flag:'wx'});messageId=await javaBridge({jar:pinned,endpoint,topic,eventId,payload:ex.payload,payloadDigest:ex.payloadDigest,env})}finally{await rm(dir,{recursive:true,force:true})}
  const recorded=await api.command({type:'stack.event.published',id:eventId,epoch,payloadDigest:ex.payloadDigest,messageId});
  return {eventId,messageId,payloadDigest:ex.payloadDigest,payload:ex.payload,head:recorded.head,trust:recorded.trust,...(tlsPreflight?{tlsPreflight}:{})};

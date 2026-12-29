@@ -10,12 +10,13 @@ test('Actual authorized RocketMQ TLS and credential positive/negative qualificat
  assert.equal(digest(readFileSync(jar)),env.ANL_MQ_JAR_SHA256);
  const trust=await probeBrokerTls(endpoint,env);assert.equal(trust.alpn,'h2');
  const artifactSha256=digest('ANL authorized ephemeral TLS qualification'), make=()=>{const eventId=randomBytes(16).toString('hex');const payload=JSON.stringify({artifactSha256,eventId,schema:'anl.event.v1'});return {jar,endpoint,topic,eventId,payload,payloadDigest:digest(payload)}};
- // The two negative sends must be refused by the real broker, not by the local wrapper.
- // test-only bridge calls deliberately bypass publish's requirement for credentials.
+ // Positive first: prove connectivity and authorization before attributing negative results.
+ const msg=make(),receiving=javaBridge({...msg,mode:'verify',env});receiving.catch(()=>{});await new Promise(r=>setTimeout(r,2500));
+ const id=await javaBridge({...msg,mode:'send',env});assert.ok(id);assert.equal(await receiving,msg.payloadDigest);
+ console.log('Real authenticated TLS SDK send and exact independent consume passed; payload SHA-256 '+msg.payloadDigest);
+ // The negative sends must have a specific SDK auth error, not a timeout or generic failure.
  const missing={...env};delete missing.ANL_MQ_ACCESS_KEY;delete missing.ANL_MQ_SECRET_KEY;
  await assert.rejects(javaBridge({...make(),env:missing}),/RocketMQ SDK authorization refused/);
  await assert.rejects(javaBridge({...make(),env:{...env,ANL_MQ_SECRET_KEY:randomBytes(24).toString('hex')}}),/RocketMQ SDK authorization refused/);
- const msg=make(),receiving=javaBridge({...msg,mode:'verify',env});receiving.catch(()=>{});await new Promise(r=>setTimeout(r,2500));
- const id=await javaBridge({...msg,mode:'send',env});assert.ok(id);assert.equal(await receiving,msg.payloadDigest);
  console.log('Actual broker TLS preflight, dedicated authenticated send and exact separate receive passed; unauthenticated and invalid credentials refused. SDK peer-channel enforcement requires separate evidence.');
 });
