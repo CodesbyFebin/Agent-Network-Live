@@ -1,0 +1,38 @@
+{
+  "version": "6.0-max-local.1",
+  "filename": "AgentNetwork-Live-Ultimate-6.0-MAX-Standalone.html",
+  "sha256": "100d46d9149e8d70fcfede3a8646de1c5a591ae7e5aed1e1273fe6c3d8a3ee44",
+  "bytes": 1701435,
+  "testsPassed": 229,
+  "testsFailed": 0,
+  "routes": 65,
+  "catalogEntries": 60,
+  "primaryNavigation": 20,
+  "catalogSuites": 12,
+  "originalModuleAliases": 40,
+  "sourceCategoryAliases": 77,
+  "bootIcons": 11,
+  "bootSeconds": 20,
+  "securityReferenceProfiles": 6,
+  "securityTargetProfiles": 4,
+  "profileCombinationsTested": 24,
+  "securityGateFixtures": 17,
+  "sourceDeclarations": 316,
+  "sourceFiles": 17,
+  "sourceLatest": {
+    "name": "agentnetwork-live-v2 (5).html",
+    "sha256": "72ca2416c89cc46300c07e843073731d44ce37b46b2c69d930cc85f10ddd01e5",
+    "bytes": 1765424,
+    "lines": 807,
+    "baselineScriptLineSimilarity": 87.05,
+    "newViews": [
+      "sechunt",
+      "secgates",
+      "seccatalog",
+      "seclab"
+    ],
+    "notes": "Four duplicate security reference surfaces and separate simulated security state; integrated with shared kernel without randomized outcomes."
+  },
+  "scope": "Node VM executes exact inline script with minimal DOM and localStorage harness; no browser layout or real browser interaction. Actual Chromium launch failed because binary absent.",
+  "productionReady": false
+}

@@ -1,0 +1,14 @@
+{
+  "scope": "single tenant, 100 sequential SHA-256 calls with SQLite WAL, full ledger verification and Ed25519 signing, no network",
+  "node": "v24.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "calls": 100,
+  "receipts": 101,
+  "elapsedMs": 1143.536379,
+  "p50Ms": 11.717493999999988,
+  "p95Ms": 18.740428000000065,
+  "maxMs": 24.227098999999953,
+  "throughputPerSecond": 87.44802687208607
+}

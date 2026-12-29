@@ -1,0 +1,44 @@
+name: Ultimate 7 candidate qualification
+on:
+  push:
+    branches: ['qualification/ultimate-7-max-rc1']
+  pull_request:
+    paths: ['ultimate7/**', '.github/workflows/ultimate7.yml']
+permissions:
+  contents: read
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ultimate7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run build:standalone
+      - run: npm run test:standalone
+      - run: npm test
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ultimate7/rust
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --all-targets
+  browser:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ultimate7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run build:standalone
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: node tests/browser.mjs

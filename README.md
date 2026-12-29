@@ -57,3 +57,8 @@ Honest status — the UI labels these the same way:
 ## License
 
 Apache-2.0 — see [LICENSE](LICENSE).
+
+
+## Ultimate 7.0 MAX candidate
+
+See [working local candidate and instructions](ultimate7/README.md), [RC0–RC11 qualification](ultimate7/docs/QUALIFICATION-7.md) and [test evidence](ultimate7/evidence/node-tests.txt). The previous browser app and kernel remain unchanged. This is not a production release.
