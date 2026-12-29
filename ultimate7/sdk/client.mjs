@@ -37,4 +37,15 @@ export class AgentNetworkClient {
   for(const it of items){if(!it||typeof it.id!=='string'||!/^[A-Za-z0-9_.:-]{1,120}$/.test(it.id)||!Number.isSafeInteger(it.expectedRevision)||it.expectedRevision<0||!it.command)throw Error('Invalid sync item')}
   return this.#req('/api/v1/sync/push',{method:'POST',body:items.map(i=>({id:i.id,expectedRevision:i.expectedRevision,command:i.command}))});
  }
+ // R8: Bugython — authorize a hunt scope (admin) and run one hunt inside it.
+ async huntAuthorize({digest,ttlMs,actor},{expectedRevision,id}){
+  if(!hash(digest))throw Error('Exact content digest required');
+  if(!Number.isSafeInteger(ttlMs)||ttlMs<1000||ttlMs>3600000)throw Error('ttlMs must be 1000..3600000');
+  if(typeof actor!=='string'||!/^[a-f0-9]{32}$/.test(actor))throw Error('Explicit actor required');
+  return this.command({type:'hunt.authorize',digest,ttlMs,actor},{expectedRevision,id});
+ }
+ async huntRun(scope,{expectedRevision,id}){
+  if(typeof scope!=='string'||!/^[a-f0-9]{32}$/.test(scope))throw Error('Explicit scope id required');
+  return this.command({type:'hunt.run',scope},{expectedRevision,id});
+ }
 }

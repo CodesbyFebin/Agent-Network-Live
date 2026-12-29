@@ -216,6 +216,13 @@ test('Node SDK securely advances an independently pinned native checkpoint and r
  const pulled=await sdk.pull(0);assert.ok(Array.isArray(pulled.events)&&pulled.events.length>=2);
  const advanced=await sdk.verifyAndAdvance();assert.equal(advanced.retained.count,3);
  await assert.rejects(sdk.push([]),/Expected 1-20 commands/);
+ // R8: Bugython through the SDK — store a source object, authorize a scope, run one hunt.
+ const stored=await sdk.command({type:'source.put',content:'password = "local-test"\n'},{expectedRevision:2,id:'sdk-source-1'});
+ const scope=await sdk.huntAuthorize({digest:stored.digest,ttlMs:60000,actor:s.actor},{expectedRevision:3,id:'sdk-scope-1'});
+ const hunted=await sdk.huntRun(scope.id,{expectedRevision:4,id:'sdk-hunt-1'});
+ assert.equal(hunted.status,'reviewed');assert.ok(hunted.report.findings.length>=1);
+ await assert.rejects(sdk.huntRun(scope.id,{expectedRevision:5,id:'sdk-hunt-2'}),/expired|consumed|used/i);
+ await assert.rejects(sdk.huntAuthorize({digest:'not-a-digest',ttlMs:60000,actor:s.actor},{expectedRevision:5,id:'sdk-scope-2'}),/Exact content digest/);
  const other=new AgentNetworkClient({...cfg,retained:{count:1,head:'0'.repeat(64)}});
  await assert.rejects(other.verifyAndAdvance(),/rollback or fork/);
  assert.throws(()=>new AgentNetworkClient({...cfg,origin:'http://example.com'}),/Exact HTTPS/);
