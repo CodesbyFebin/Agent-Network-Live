@@ -30,4 +30,11 @@ export class AgentNetworkClient {
   return this.#req('/api/v1/commands',{method:'POST',id,body:{expectedRevision,command}})
  }
  async pull(after){if(!Number.isSafeInteger(after)||after< -1||after>99999)throw Error('Invalid cursor');return this.#req('/api/v1/sync/pull?after='+after)}
+ // R9: sync push — 1..20 items, each {id, expectedRevision, command}. The gateway is
+ // not atomic across the batch: read `results[].ok` / `results[].status` per item.
+ async push(items){
+  if(!Array.isArray(items)||items.length<1||items.length>20)throw Error('Expected 1-20 commands');
+  for(const it of items){if(!it||typeof it.id!=='string'||!/^[A-Za-z0-9_.:-]{1,120}$/.test(it.id)||!Number.isSafeInteger(it.expectedRevision)||it.expectedRevision<0||!it.command)throw Error('Invalid sync item')}
+  return this.#req('/api/v1/sync/push',{method:'POST',body:items.map(i=>({id:i.id,expectedRevision:i.expectedRevision,command:i.command}))});
+ }
 }

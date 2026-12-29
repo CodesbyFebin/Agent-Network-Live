@@ -208,6 +208,14 @@ test('Node SDK securely advances an independently pinned native checkpoint and r
  const sdk=new AgentNetworkClient(cfg);const s=await sdk.status();
  await sdk.command({type:'tool.call',tool:'sha256',pin:s.tools.sha256.approved,input:'sdk'},{expectedRevision:s.revision,id:'sdk-1'});
  const verified=await sdk.verifyAndAdvance();assert.equal(verified.retained.count,2);
+ // R9: SDK sync — push a batch, refuse a stale revision, pull the events.
+ const pushed=await sdk.push([{id:'sdk-sync-1',expectedRevision:s.revision+1,command:{type:'tool.call',tool:'sha256',pin:s.tools.sha256.approved,input:'sdk-sync'}}]);
+ assert.equal(pushed.notAtomic,true);assert.equal(pushed.results[0].ok,true);
+ const stale=await sdk.push([{id:'sdk-sync-old',expectedRevision:0,command:{type:'tool.call',tool:'sha256',pin:s.tools.sha256.approved,input:'stale'}}]);
+ assert.equal(stale.results[0].ok,false);assert.equal(stale.results[0].status,409);
+ const pulled=await sdk.pull(0);assert.ok(Array.isArray(pulled.events)&&pulled.events.length>=2);
+ const advanced=await sdk.verifyAndAdvance();assert.equal(advanced.retained.count,3);
+ await assert.rejects(sdk.push([]),/Expected 1-20 commands/);
  const other=new AgentNetworkClient({...cfg,retained:{count:1,head:'0'.repeat(64)}});
  await assert.rejects(other.verifyAndAdvance(),/rollback or fork/);
  assert.throws(()=>new AgentNetworkClient({...cfg,origin:'http://example.com'}),/Exact HTTPS/);

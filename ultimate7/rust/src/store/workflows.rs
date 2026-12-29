@@ -95,9 +95,13 @@ impl Store {
  let id=id();let expires=at+int(&c["ttlMs"],1000,3600000)?;extend(s,"huntScopes")?.insert(id.clone(),json!({"owner":target,"digest":d,"expires":expires,"used":false}));Ok(json!({"status":"authorized local source only","id":id,"expires":expires}))
  },
  "hunt.run"=>{
- check_role(a,"operator")?;shape(c,&["type","scope"])?;let id=identity(&c["scope"])?;let h=read_ext(s,"huntScopes",&c["scope"])?;own(a,h,false)?;
- if flag(&h["used"])||h["expires"].as_i64().unwrap_or(0)<=at{return bad(409,"Scope expired or consumed")}
- let d=hash(&h["digest"])?;let content=self.read_cas(s,a,d)?;
+ check_role(a,"operator")?;shape(c,&["type","scope"])?;let id=identity(&c["scope"])?;let h=read_ext(s,"huntScopes",&c["scope"])?.clone();own(a,&h,false)?;
+ let d=hash(&h["digest"])?.to_string();
+ // R8: the scope lock (anl_policy_evidence::bugython) decides — one use, time-bound, target-bound.
+ let sc=anl_policy_evidence::bugython::Scope{id:id.to_string(),program:"bugython".into(),kind:"local-artifact".into(),target:d.clone(),expires_at:h["expires"].as_i64().unwrap_or(0),used:flag(&h["used"])};
+ let dec=anl_policy_evidence::bugython::check_scope(Some(&sc),"bugython",&d,at);
+ if !dec.allow{return bad(409,dec.reason)}
+ let content=self.read_cas(s,a,&d)?;
  // Deliberately limited static triage, not a claim of exploitability.
  let findings=content.lines().enumerate().filter_map(|(i,l)|{
  let x=l.to_ascii_lowercase();let rule=if x.contains("password")&&(x.contains('=')||x.contains(':')){"credential-assignment-review"}else if x.contains("eval("){"dynamic-evaluation-review"}else if x.contains("http://"){"cleartext-url-review"}else{return None};Some(json!({"line":i+1,"rule":rule,"lineDigest":sha(l)}))
