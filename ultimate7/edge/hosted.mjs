@@ -77,7 +77,8 @@ function route(raw,method){
  if(typeof raw!=='string'||!raw.startsWith('/')||raw.startsWith('//')||raw.includes('%')||raw.includes('\\')||raw.includes('#'))return null;
  if((method==='GET'||method==='HEAD')&&['/','/index.html','/sw.js','/manifest.webmanifest'].includes(raw))return {path:raw==='/index.html'?'/':raw,kind:'ui'};
  if((method==='GET'||method==='HEAD')&&raw==='/healthz')return {path:'/health',kind:'health'};
- if(method==='GET'&&['/api/v1/status','/api/v1/bundle'].includes(raw))return {path:raw,kind:'api'};
+ if(method==='GET'&&['/api/v1/status','/api/v1/bundle','/api/v1/features'].includes(raw))return {path:raw,kind:'api'};
+ if(method==='GET'&&/^\/api\/v1\/source\?digest=[0-9a-f]{64}$/.test(raw))return {path:raw,kind:'api'};
  if(method==='GET'&&/^\/api\/v1\/sync\/pull(?:\?after=-?\d{1,6})?$/.test(raw))return {path:raw,kind:'api'};
  if(method==='POST'&&['/api/v1/commands','/api/v1/sync/push'].includes(raw))return {path:raw,kind:'api'};
  return null;
@@ -130,7 +131,7 @@ export async function startEdge({binary,binarySha,dataDir,trustPath,trustSha,tok
    if(req.method!=='POST'&&(req.headers['transfer-encoding']||Number(req.headers['content-length']||0)!==0)){req.resume();return reply(req,res,400,{error:'Unexpected body'})}
    if(!alive||closed)return reply(req,res,503,{error:'Native authority unavailable'});
    if(active>=24)return reply(req,res,429,{error:'Edge concurrency limit'});
-   if(target.kind==='api'&&!/^Bearer anl7_[A-Za-z0-9_-]{43}$/.test(req.headers.authorization||''))return reply(req,res,401,{error:'Authentication required'});
+   if(target.kind==='api'&&!/^Bearer anl7s?_[A-Za-z0-9_-]{43}$/.test(req.headers.authorization||''))return reply(req,res,401,{error:'Authentication required'});
    active++;
    try{
     const headers={};

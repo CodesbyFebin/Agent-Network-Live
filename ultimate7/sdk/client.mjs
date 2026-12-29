@@ -1,0 +1,33 @@
+// Node 24 SDK. Explicit connection and independent checkpoint pin required.
+// The UI remains untouched. No insecure HTTP other than the native IPv4 loopback.
+import {verifyBundle} from '../server/core.mjs';
+const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+export class AgentNetworkClient {
+ #base;#token;#tenant;#pin;#retained;
+ constructor({origin,token,tenant,keyPin,retained}){
+  const u=new URL(origin);
+  if(u.origin!==origin||u.username||u.password||!(u.protocol==='https:'||(u.protocol==='http:'&&u.hostname==='127.0.0.1')))throw Error('Exact HTTPS or native loopback origin required');
+  if(!/^anl7s?_[A-Za-z0-9_-]{43}$/.test(token)||!/^([0-9a-f]{32})$/.test(tenant)||!hash(keyPin)||!Number.isSafeInteger(retained?.count)||retained.count<1||!hash(retained.head))throw Error('Explicit independent tenant/key/checkpoint pins required');
+  this.#base=origin;this.#token=token;this.#tenant=tenant;this.#pin=keyPin;this.#retained={...retained};
+ }
+ async #req(path,{method='GET',body,id}={}){
+  const headers={Authorization:'Bearer '+this.#token};
+  if(body!==undefined){headers['Content-Type']='application/json';if(id)headers['Idempotency-Key']=id}
+  const r=await fetch(this.#base+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(15000),cache:'no-store'});
+  const chunks=[];let n=0;for await(const b of r.body){n+=b.length;if(n>8*1024*1024)throw Error('Response budget exceeded');chunks.push(b)}
+  const v=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  if(!r.ok){const e=new Error(v.error||'AgentNetwork request refused');e.status=r.status;throw e}return v;
+ }
+ async status(){const s=await this.#req('/api/v1/status');if(s.tenant!==this.#tenant||s.keyPin!==this.#pin)throw Error('Authority identity mismatch');return s}
+ async verifyAndAdvance(){
+  const b=await this.#req('/api/v1/bundle');const c=b.checkpoint;
+  if(c.count<this.#retained.count||b.ledger?.[this.#retained.count-1]?.hash!==this.#retained.head)throw Error('Checkpoint rollback or fork');
+  const verdict=verifyBundle(b,this.#pin,this.#tenant,c.head);if(verdict.valid!==true)throw Error('Checkpoint verification failed');
+  this.#retained={count:c.count,head:c.head};return {bundle:b,retained:{...this.#retained}};
+ }
+ async command(command,{expectedRevision,id}){
+  if(!Number.isSafeInteger(expectedRevision)||expectedRevision<0||!(/^[A-Za-z0-9_.:-]{1,120}$/.test(id)))throw Error('Explicit revision and idempotency key required');
+  return this.#req('/api/v1/commands',{method:'POST',id,body:{expectedRevision,command}})
+ }
+ async pull(after){if(!Number.isSafeInteger(after)||after< -1||after>99999)throw Error('Invalid cursor');return this.#req('/api/v1/sync/pull?after='+after)}
+}

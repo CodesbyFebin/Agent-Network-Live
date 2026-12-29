@@ -121,3 +121,94 @@ test('Native legacy policy audit CLI independently checks every frozen TypeScrip
  }
  assert.equal(vector.cases.length,27);
 });
+
+test('Signed sessions: expiry, one-time issuance, root-only minting, revocation and tenant boundaries',async t=>{
+ const f=await nativeFixture();t.after(f.close);
+ const r=ok(await f.command({type:'principal.create',role:'operator'}));
+ const rev=(await f.status(r.token)).revision;
+ const c={type:'session.create',ttlMs:10000};
+ const sess=ok(await f.command(c,{token:r.token,rev,id:'session-unique'}));
+ assert.match(sess.token,/^anl7s_[A-Za-z0-9_-]{43}$/);
+ assert.equal((await f.status(sess.token)).actor,r.actor);
+ assert.equal((await f.command(c,{token:r.token,rev,id:'session-unique'})).status,409);
+ assert.equal((await f.command(c,{token:sess.token})).status,403);
+ assert.equal((await f.request('/api/v1/bundle',{},sess.token)).status,403);
+ const other=ok(await f.command({type:'principal.create',role:'operator'}));
+ assert.equal((await f.command({type:'session.revoke',id:sess.id},{token:other.token})).status,403);
+ ok(await f.command({type:'session.revoke',id:sess.id},{token:sess.token}));
+ assert.equal((await f.request('/api/v1/status',{},sess.token)).status,401);
+ const short=ok(await f.command({type:'session.create',ttlMs:1000},{token:r.token}));
+ await new Promise(r=>setTimeout(r,1100));
+ assert.equal((await f.request('/api/v1/status',{},short.token)).status,401);
+ const second=ok(await f.command({type:'session.create',ttlMs:10000},{token:r.token}));
+ ok(await f.command({type:'principal.revoke',actor:r.actor}));
+ assert.equal((await f.request('/api/v1/status',{},second.token)).status,401);
+ const b=ok(await f.request('/api/v1/bundle'));
+ assert.ok(!JSON.stringify(b).includes(sess.token));
+ assert.equal(verifyBundle(b,f.init.keyPin,f.init.tenant,b.checkpoint.head).valid,true);
+});
+test('Native principal rate limit applies across root and session tokens without affecting a different actor',async t=>{
+ t.timeout(30000);const f=await nativeFixture();t.after(f.close);
+ const r=ok(await f.command({type:'principal.create',role:'operator'}));
+ const session=ok(await f.command({type:'session.create',ttlMs:60000},{token:r.token}));
+ let limited=false;
+ for(let n=0;n<185;n++){const q=await f.request('/api/v1/status',{},n%2?r.token:session.token);if(q.status===429){limited=true;break}assert.equal(q.status,200)}
+ assert.equal(limited,true);assert.equal((await f.request('/api/v1/status',{},r.token)).status,429);
+ assert.equal((await f.request('/api/v1/status')).status,200);
+});
+test('Real worker seccomp denies file and socket creation, and normal tools still execute',async t=>{
+ if(process.platform!=='linux')return t.skip('Linux-specific mandatory boundary');
+ const r=run(['worker-guard-probe']);assert.equal(r.seccomp,true);assert.equal(r.socketDenied,true);assert.equal(r.fileOpenDenied,true);
+ const f=await nativeFixture();t.after(f.close);const s=await f.status();
+ const v=ok(await f.command({type:'tool.call',tool:'sha256',input:'bounded',pin:s.tools.sha256.approved}));assert.equal(v.output,sha('bounded'));
+});
+test('AutoVerify, ReplayX, CAS source review, and scoped local hunt use signed real native workflows',async t=>{
+ const f=await nativeFixture();t.after(f.close);
+ const s=await f.status();const features=ok(await f.request('/api/v1/features'));assert.equal(features.postgresAuthority,false);assert.equal(features.sourceReview,'distinct-reviewer');
+ const tool=ok(await f.command({type:'tool.call',tool:'sha256',pin:s.tools.sha256.approved,input:'verified replay'}));
+ const replay=ok(await f.command({type:'replay.study',sequence:tool.revision,capPresent:false}));
+ assert.equal(replay.report.policyAllow,false);assert.equal(replay.report.changedFromPolicyBaseline,true);assert.equal(replay.report.effects,0);
+ const spec='Review the real native source and receipt chain';const files=[{path:'src/lib.rs',content:'fn main() {}'}];
+ const task=ok(await f.command({type:'task.create',spec,files,dependencies:[]}));
+ assert.equal((await f.command({type:'autoverify.run',task:task.id,spec,files:[{...files[0],content:'changed'}]})).status,409);
+ const report=ok(await f.command({type:'autoverify.run',task:task.id,spec,files})).report;
+ assert.equal(report.passed,true);assert.equal(report.checks.length,4);assert.equal((await f.command({type:'autoverify.seal',id:report.id,digest:'0'.repeat(64)})).status,409);
+ ok(await f.command({type:'autoverify.seal',id:report.id,digest:report.digest}));
+ const principal=ok(await f.command({type:'principal.create',role:'operator'}));
+ const content='password = "local-review-test-marker"\nlet x = eval(input);';
+ const obj=ok(await f.command({type:'source.put',content},{token:principal.token}));
+ assert.equal(obj.digest,sha(content));
+ assert.equal(ok(await f.request('/api/v1/source?digest='+obj.digest,{},principal.token)).content,content);
+ assert.equal((await f.command({type:'source.put',content})).status,200);
+ const other=ok(await f.command({type:'principal.create',role:'operator'}));
+ assert.equal((await f.request('/api/v1/source?digest='+obj.digest,{},other.token)).status,403);
+ const proposal=ok(await f.command({type:'source.propose',branch:'main',base:'0'.repeat(64),digest:obj.digest},{token:principal.token}));
+ const proposal2=ok(await f.command({type:'source.propose',branch:'main',base:'0'.repeat(64),digest:obj.digest},{token:principal.token}));
+ assert.equal((await f.command({type:'source.merge',id:proposal.id})).status,409);
+ assert.equal((await f.command({type:'source.review',id:proposal.id,approve:true},{token:principal.token})).status,403);
+ ok(await f.command({type:'source.review',id:proposal.id,approve:true}));
+ ok(await f.command({type:'source.review',id:proposal2.id,approve:true}));
+ assert.equal(ok(await f.command({type:'source.merge',id:proposal.id})).head,obj.digest);
+ assert.equal((await f.command({type:'source.merge',id:proposal2.id})).status,409);
+ const scope=ok(await f.command({type:'hunt.authorize',digest:obj.digest,actor:principal.actor,ttlMs:60000}));
+ assert.equal((await f.command({type:'hunt.run',scope:scope.id},{token:other.token})).status,403);
+ const report2=ok(await f.command({type:'hunt.run',scope:scope.id},{token:principal.token})).report;
+ assert.equal(report2.findings.length,2);assert.equal(report2.networkEffects,0);
+ assert.equal((await f.command({type:'hunt.run',scope:scope.id},{token:principal.token})).status,409);
+ const bundle=ok(await f.request('/api/v1/bundle'));
+ assert.equal(verifyBundle(bundle,f.init.keyPin,f.init.tenant,bundle.checkpoint.head).valid,true);
+ assert.ok(!JSON.stringify(bundle).includes('local-review-test-marker'));
+ const sql=new Store(f.file);try{assert.match(sql.db.prepare('SELECT cipher FROM source_cas WHERE digest=?').get(obj.digest).cipher,/^enc1:/)}finally{sql.close()}
+});
+
+test('Node SDK securely advances an independently pinned native checkpoint and refuses stale pins',async t=>{
+ const {AgentNetworkClient}=await import('../sdk/client.mjs');
+ const f=await nativeFixture();t.after(f.close);
+ const cfg={origin:f.url,token:f.init.token,tenant:f.init.tenant,keyPin:f.init.keyPin,retained:{count:1,head:f.init.head}};
+ const sdk=new AgentNetworkClient(cfg);const s=await sdk.status();
+ await sdk.command({type:'tool.call',tool:'sha256',pin:s.tools.sha256.approved,input:'sdk'},{expectedRevision:s.revision,id:'sdk-1'});
+ const verified=await sdk.verifyAndAdvance();assert.equal(verified.retained.count,2);
+ const other=new AgentNetworkClient({...cfg,retained:{count:1,head:'0'.repeat(64)}});
+ await assert.rejects(other.verifyAndAdvance(),/rollback or fork/);
+ assert.throws(()=>new AgentNetworkClient({...cfg,origin:'http://example.com'}),/Exact HTTPS/);
+});

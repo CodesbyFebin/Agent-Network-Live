@@ -52,6 +52,20 @@ jobs:
     # links against the runner's glibc, and a 24.04 build fails to start on
     # Debian 12 / Ubuntu 22.04 ("weak version GLIBC_2.39 not found").
     runs-on: ubuntu-22.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: anl_ci
+          POSTGRES_PASSWORD: local_ci_only
+          POSTGRES_DB: anl_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U anl_ci -d anl_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     defaults:
       run:
         working-directory: ultimate7/rust
@@ -91,6 +105,18 @@ jobs:
         working-directory: ultimate7
       - run: node --test tests/rust-native.mjs
         working-directory: ultimate7
+      - name: Qualify actual PostgreSQL checkpoint replica
+        working-directory: ultimate7
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGDATABASE: anl_ci
+          PGUSER: anl_ci
+          PGPASSWORD: local_ci_only
+        run: |
+          command -v psql
+          psql -X -Atc 'SHOW server_version'
+          node --test tests/postgres-native.mjs
       - name: Build optimized native binary
         run: cargo build --release --locked --bin anl-gateway
       - name: Qualify published native executable

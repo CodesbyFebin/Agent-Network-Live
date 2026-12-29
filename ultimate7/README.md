@@ -34,3 +34,7 @@ See [RC5–RC11 hosted-edge qualification](docs/RC5-RC11-HOSTED-EDGE.md). Operat
 ## Blueprint compatibility qualification
 
 See [R0–R9 phase review](docs/BLUEPRINT-R0-R9-QUALIFICATION.md) for original TypeScript oracle, source pins and the read-only Rust audit, which never changes native v7 admission.
+
+## RC7 native workflow increment
+
+See [RC7–RC11 native workflow qualification](docs/RC7-RC11-NATIVE-WORKFLOW-QUALIFICATION.md) for actual sessions/rate limits, fixed worker isolation, PostgreSQL checkpoint replication, AutoVerify, ReplayX, CAS review, defensive local static scope and the Node SDK. This is not a production release or a PostgreSQL primary authority.

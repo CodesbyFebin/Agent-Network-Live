@@ -1,12 +1,20 @@
 //! Native loopback service, CLI, independent proof verifier and MCP stdio. No Node runtime.
 mod store;
 mod git_proof;
+mod worker_guard;
+mod pg_checkpoint;
 use axum::{Router,extract::{State,Request},body::to_bytes,http::{StatusCode,HeaderMap,HeaderValue,header},response::{Response,IntoResponse},Json};
 use serde_json::{Value as V,json};
-use std::{sync::{Arc,Mutex},path::Path,io::{self,BufRead,Read,Write},time::Duration};
+use std::{sync::{Arc,Mutex},path::Path,io::{self,BufRead,Read,Write},time::{Duration,Instant},collections::HashMap};
 use store::{Store,Error,R,bad,shape,strv,int,verify_bundle,now,MAX_BODY};
-use anl_policy_evidence::autoverify;
-struct App{store:Mutex<Store>,html:String,sw:String,port:u16,rate:Mutex<(i64,u32)>}
+struct Rate { start:Instant, total:u32, actors:HashMap<(String,String),u32> }
+impl Rate{
+ fn new()->Self{Self{start:Instant::now(),total:0,actors:HashMap::new()}}
+ fn roll(&mut self){if self.start.elapsed()>=Duration::from_secs(60){*self=Self::new()}}
+ fn admission(&mut self)->R<()>{self.roll();if self.total>=600{return bad(429,"Gateway rate limit")}self.total+=1;Ok(())}
+ fn actor(&mut self,tenant:&str,id:&str)->R<()>{self.roll();let count=self.actors.entry((tenant.into(),id.into())).or_insert(0);if *count>=180{return bad(429,"Principal rate limit")}*count+=1;Ok(())}
+}
+struct App{store:Mutex<Store>,html:String,sw:String,port:u16,rate:Mutex<Rate>,inflight:tokio::sync::Semaphore}
 fn response(status:u16,v:V)->Response{(StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),Json(v)).into_response()}
 fn err(e:Error)->Response{response(e.0,json!({"error":e.1}))}
 fn headers(mut r:Response,cache:&str)->Response{let h=r.headers_mut();for (k,v) in [("cache-control",cache),("x-content-type-options","nosniff"),("referrer-policy","no-referrer"),("x-frame-options","DENY"),("permissions-policy","camera=(), microphone=(), geolocation=()")]{h.insert(axum::http::HeaderName::from_static(k),HeaderValue::from_str(v).unwrap());}r}
@@ -19,11 +27,13 @@ fn api(app:&App,method:&str,path:&str,query:Option<&str>,h:&HeaderMap,body:Optio
  if method=="GET"&&path=="/sw.js"{return Ok(headers(html_resp(&app.sw,"application/javascript"),"no-cache"))}
  if method=="GET"&&path=="/manifest.webmanifest"{return Ok(response(200,json!({"name":"AgentNetwork Live Ultimate 7","short_name":"AgentNetwork","start_url":"/","display":"standalone","background_color":"#090f11","theme_color":"#090f11"})))}
  if !path.starts_with("/api/v1/"){return bad(404,"Not found")}
- {let mut rate=app.rate.lock().map_err(|_|Error(503,"Rate limiter unavailable".into()))?;let now=now();if now-rate.0>60000{*rate=(now,0)}rate.1+=1;if rate.1>300{return bad(429,"Rate limit")}}
+ {let mut rate=app.rate.lock().map_err(|_|Error(503,"Rate limiter unavailable".into()))?;rate.admission()?;}
  let token=header_text(h,"authorization").and_then(|v|v.strip_prefix("Bearer ")).ok_or_else(||Error(401,"Authentication required".into()))?;
- let s=app.store.lock().map_err(|_|Error(503,"Authority unavailable".into()))?;let a=s.auth(token)?;
+ let s=app.store.lock().map_err(|_|Error(503,"Authority unavailable".into()))?;let a=s.auth(token)?;app.rate.lock().map_err(|_|Error(503,"Rate limiter unavailable".into()))?.actor(&a.tenant,&a.id)?;
  let v=match (method,path){
  ("GET","/api/v1/status")=>s.status(&a)?,
+ ("GET","/api/v1/features")=>s.features(&a)?,
+ ("GET","/api/v1/source")=>s.source_read(&a,query.and_then(|x|x.strip_prefix("digest=")).ok_or_else(||Error(422,"Source digest required".into()))?)?,
  ("GET","/api/v1/bundle")=>s.bundle(&a)?,
  ("GET","/api/v1/sync/pull")=>{let raw=query.unwrap_or("after=-1");let cursor=raw.strip_prefix("after=").ok_or_else(||Error(422,"Invalid cursor".into()))?.parse::<i64>().map_err(|_|Error(422,"Invalid cursor".into()))?;s.pull(&a,cursor)?},
  ("POST","/api/v1/commands")=>{let x=body.ok_or_else(||Error(422,"Command envelope required".into()))?;shape(&x,&["expectedRevision","command"])?;let op=header_text(h,"idempotency-key").ok_or_else(||Error(422,"Idempotency key required".into()))?;s.command(&a,op,int(&x["expectedRevision"],0,99999)?,&x["command"])?},
@@ -31,19 +41,20 @@ fn api(app:&App,method:&str,path:&str,query:Option<&str>,h:&HeaderMap,body:Optio
  _=>return bad(404,"Not found")};Ok(response(200,v))
 }
 async fn handler(State(app):State<Arc<App>>,req:Request)->Response{
+ let _permit=match app.inflight.try_acquire(){Ok(p)=>p,Err(_)=>return headers(err(Error(503,"Gateway concurrency limit".into())),"no-store")};
  let (parts,body)=req.into_parts();if let Err(e)=validate_host(&parts.headers,app.port){return headers(err(e),"no-store")}if parts.uri.scheme().is_some(){return headers(err(Error(400,"Invalid target".into())),"no-store")}
  let json_body=if parts.method==axum::http::Method::POST{
  if !header_text(&parts.headers,"content-type").is_some_and(|s|s.split(';').next().unwrap_or("").trim().eq_ignore_ascii_case("application/json")){return headers(err(Error(415,"JSON required".into())),"no-store")}
  let bytes=match tokio::time::timeout(Duration::from_secs(5),to_bytes(body,MAX_BODY)).await{Ok(Ok(b))=>b,Ok(Err(_))=>return headers(err(Error(413,"Body too large".into())),"no-store"),Err(_)=>return headers(err(Error(408,"Request timeout".into())),"no-store")};
  match serde_json::from_slice::<V>(&bytes){Ok(v)=>Some(v),Err(_)=>return headers(err(Error(400,"Malformed JSON".into())),"no-store")}}else{None};
- let result=tokio::task::spawn_blocking(move||api(&app,parts.method.as_str(),parts.uri.path(),parts.uri.query(),&parts.headers,json_body)).await;
+ let target=app.clone();let result=tokio::task::spawn_blocking(move||api(&target,parts.method.as_str(),parts.uri.path(),parts.uri.query(),&parts.headers,json_body)).await;
  match result{Ok(Ok(r))=>if r.headers().contains_key("cache-control"){r}else{headers(r,"no-store")},Ok(Err(e))=>headers(err(e),"no-store"),Err(_)=>headers(err(Error(503,"Authority task failed".into())),"no-store")}
 }
 async fn serve(s:Store,port:u16,html_path:&Path)->R<()>{
  let html=std::fs::read_to_string(html_path)?;if !html.contains("connect-src 'none'")||!html.contains("</head>"){return bad(503,"Unexpected standalone format")}
  let html=html.replace("connect-src 'none'","connect-src 'self'; worker-src 'self'; manifest-src 'self'").replace("</head>","<link rel=\"manifest\" href=\"/manifest.webmanifest\"><script>if(\"serviceWorker\" in navigator)navigator.serviceWorker.register(\"/sw.js\").catch(()=>{});</script></head>");
  let sw=format!(r#"const CACHE='anl7-ui-{}';self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['/','/manifest.webmanifest']))));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('anl7-ui-')&&k!==CACHE).map(k=>caches.delete(k))))));self.addEventListener('fetch',e=>{{const u=new URL(e.request.url);if(e.request.method==='GET'&&u.origin===location.origin&&['/','/manifest.webmanifest'].includes(u.pathname)&&!u.search)e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))}});"#,&store::sha(&html)[..16]);
- let listener=tokio::net::TcpListener::bind(("127.0.0.1",port)).await?;let actual=listener.local_addr()?.port();let app=Arc::new(App{store:Mutex::new(s),html,sw,port:actual,rate:Mutex::new((now(),0))});let router=Router::new().fallback(handler).with_state(app);
+ let listener=tokio::net::TcpListener::bind(("127.0.0.1",port)).await?;let actual=listener.local_addr()?.port();let app=Arc::new(App{store:Mutex::new(s),html,sw,port:actual,rate:Mutex::new(Rate::new()),inflight:tokio::sync::Semaphore::new(24)});let router=Router::new().fallback(handler).with_state(app);
  eprintln!("AgentNetwork Rust authority listening on http://127.0.0.1:{actual}");axum::serve(listener,router).with_graceful_shutdown(async{let _=tokio::signal::ctrl_c().await;}).await?;Ok(())
 }
 fn mcp_tools()->V{json!(["sha256","arithmetic"].into_iter().map(|n|json!({"name":n,"description":format!("Bounded native {n}; pinned policy grant required"),"inputSchema":{"type":"object","additionalProperties":false,"properties":{"input":{"type":"string","maxLength":if n=="sha256"{10000}else{512}},"pin":{"type":"string","pattern":"^[0-9a-f]{64}$"},"expectedRevision":{"type":"integer","minimum":0},"idempotency":{"type":"string","minLength":1,"maxLength":120}},"required":["input","pin","expectedRevision","idempotency"]}})).collect::<Vec<_>>())}
@@ -52,13 +63,22 @@ fn mcp(s:Store,token:&str)->R<()>{let mut reader=io::BufReader::new(io::stdin().
 fn print(v:&V)->R<()>{println!("{}",serde_json::to_string_pretty(v).map_err(|_|Error(503,"Serialization failed".into()))?);Ok(())}
 async fn run()->R<()>{let args=std::env::args().skip(1).collect::<Vec<_>>();let cmd=args.first().map(String::as_str).unwrap_or("help");let file=args.get(1).map(String::as_str).unwrap_or("data/workspace.sqlite");
  if cmd=="__worker"{return store::worker(file)}
+ if cmd=="worker-guard-probe"{return worker_guard::probe()}
+ if cmd=="pg-checkpoint"{return pg_checkpoint::run(&args[1..])}
  if cmd=="git-proof"{return print(&git_proof::prove(Path::new(file),args.get(2).map(String::as_str).unwrap_or(""))?)}
- if cmd=="autoverify"{let x:V=serde_json::from_reader(std::fs::File::open(file)?).map_err(|_|Error(422,"Invalid task JSON".into()))?;let spec=x["spec"].as_str().unwrap_or("");let repo=x.get("repo").filter(|v|!v.is_null());let vector=x.get("vector").and_then(|v|v.as_str());let chain_ok=x["chainOk"].as_bool().unwrap_or(false);let min=x.get("minSpec").and_then(|v|v.as_u64()).unwrap_or(autoverify::DEFAULT_MIN_SPEC);let v=autoverify::verify(spec,repo,vector,chain_ok,min);return print(&serde_json::to_value(&v).map_err(|_|Error(503,"Serialization failed".into()))?)}
- if cmd=="help"{println!("anl-gateway init [db] | serve [db] [port] [html] | status [db] | command [db] | bundle [db] | mcp [db] | git-proof [repo] [full-commit] | verify bundle.json keyPin tenant [head] | legacy-policy-audit input.json | autoverify task.json\nANL_TOKEN required for authenticated CLI; native server loopback only.");return Ok(())}
+ if cmd=="autoverify"{let mut raw=String::new();std::fs::File::open(file)?.take((MAX_BODY+1) as u64).read_to_string(&mut raw)?;if raw.len()>MAX_BODY{return bad(413,"Audit input too large")}let x:V=serde_json::from_str(&raw).map_err(|_|Error(422,"Invalid task JSON".into()))?;let spec=x["spec"].as_str().unwrap_or("");let repo=x.get("repo").filter(|v|!v.is_null());let vector=x.get("vector").and_then(|v|v.as_str());let chain_ok=x["chainOk"].as_bool().unwrap_or(false);let min=x.get("minSpec").and_then(|v|v.as_u64()).unwrap_or(anl_policy_evidence::autoverify::DEFAULT_MIN_SPEC);let v=anl_policy_evidence::autoverify::verify(spec,repo,vector,chain_ok,min);return print(&serde_json::to_value(&v).map_err(|_|Error(503,"Serialization failed".into()))?)}
+ if cmd=="help"{println!("anl-gateway init [db] | serve [db] [port] [html] | status [db] | command [db] | bundle [db] | mcp [db] | git-proof [repo] [full-commit] | verify bundle.json keyPin tenant [head] | legacy-policy-audit input.json | autoverify task.json | pg-checkpoint | worker-guard-probe\nANL_TOKEN required for authenticated CLI; native server loopback only.");return Ok(())}
  if cmd=="legacy-policy-audit"{let mut raw=String::new();std::fs::File::open(file)?.take((MAX_BODY+1) as u64).read_to_string(&mut raw)?;if raw.len()>MAX_BODY{return bad(413,"Audit input too large")}let v:V=serde_json::from_str(&raw).map_err(|_|Error(422,"Invalid audit JSON".into()))?;shape(&v,&["state","query","at"])?;let report=anl_policy_evidence::legacy_policy::audit(&v["state"],&v["query"],strv(&v["at"])?).map_err(|e|Error(422,e))?;return print(&json!({"mode":"legacy-policy-audit-only","effects":0,"decision":report}))}
  if cmd=="verify"{let b:V=serde_json::from_reader(std::fs::File::open(file)?).map_err(|_|Error(422,"Invalid bundle JSON".into()))?;return print(&verify_bundle(&b,args.get(2).map(String::as_str).unwrap_or(""),args.get(3).map(String::as_str).unwrap_or(""),args.get(4).map(String::as_str))?)}
  let s=Store::open(Path::new(file),cmd=="init")?;if cmd=="init"{return print(&s.init()?)}
  if cmd=="serve"{let port=args.get(2).map(String::as_str).unwrap_or("8787").parse::<u16>().map_err(|_|Error(422,"Invalid port".into()))?;return serve(s,port,Path::new(args.get(3).map(String::as_str).unwrap_or("standalone/AgentNetwork-Live-Ultimate-7.0-MAX-Standalone.html"))).await}
  let token=std::env::var("ANL_TOKEN").unwrap_or_default();if cmd=="mcp"{return mcp(s,&token)}let a=s.auth(&token)?;match cmd{"status"=>print(&s.status(&a)?),"bundle"=>print(&s.bundle(&a)?),"command"=>{let mut b=String::new();io::stdin().take((MAX_BODY+1) as u64).read_to_string(&mut b)?;if b.len()>MAX_BODY{return bad(413,"Body too large")}let x:V=serde_json::from_str(&b).map_err(|_|Error(400,"Malformed JSON".into()))?;shape(&x,&["id","expectedRevision","command"])?;print(&s.command(&a,strv(&x["id"])?,int(&x["expectedRevision"],0,99999)?,&x["command"])?)},_=>bad(422,"Unknown command")}}
-#[tokio::main(flavor = "current_thread")]
-async fn main(){if let Err(e)=run().await{eprintln!("{e}");std::process::exit(if e.0==422{2}else{1})}}
+fn main(){
+ let mut args=std::env::args().skip(1);
+ let result=match args.next().as_deref(){
+ Some("__worker")=>store::worker(&args.next().unwrap_or_default()),
+ Some("worker-guard-probe")=>worker_guard::probe(),
+ _=>match tokio::runtime::Builder::new_current_thread().enable_all().build(){Ok(rt)=>rt.block_on(run()),Err(e)=>Err(e.into())}
+ };
+ if let Err(e)=result{eprintln!("{e}");std::process::exit(if e.0==422{2}else{1})}
+}
