@@ -84,13 +84,50 @@ impl Store{
  let keypath=std::path::PathBuf::from(format!("{}.ed25519.pem",path.display()));if let Some(p)=path.parent(){if !p.as_os_str().is_empty(){fs::create_dir_all(p)?;}}
  refuse_symlink(path)?;refuse_symlink(&keypath)?;
  if !keypath.exists(){if !create||path.exists(){return bad(503,"Signing key missing")}let k=SigningKey::from_bytes(&rand_bytes::<32>());let der=k.to_pkcs8_der().map_err(internal)?;let pem=format!("-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n",STANDARD.encode(der.as_bytes()));private_file(&keypath,pem.as_bytes())?;}
- let pem=fs::read_to_string(&keypath)?;let b64=pem.lines().filter(|l|!l.starts_with("-----")).collect::<String>();let der=STANDARD.decode(b64).map_err(internal)?;let key=SigningKey::from_pkcs8_der(&der).map_err(internal)?;
+ Self::open_with_key(path,&keypath,create)
+ }
+ pub(crate) fn load_key(keypath:&Path)->R<SigningKey>{
+ refuse_symlink(keypath)?;
+ let pem=fs::read_to_string(keypath)?;if pem.len()>4096{return bad(503,"Signing key size invalid")}
+ let b64=pem.lines().filter(|l|!l.starts_with("-----")).collect::<String>();let der=STANDARD.decode(b64).map_err(internal)?;
+ SigningKey::from_pkcs8_der(&der).map_err(internal)
+ }
+ pub(crate) fn open_with_key(path:&Path,keypath:&Path,create:bool)->R<Self>{
+ refuse_symlink(path)?;let key=Self::load_key(keypath)?;
  let jwk=key_jwk(&key);let pin=dig(&jwk)?;let mut h=Sha256::new();h.update(b"anl.queue.encryption.v1\0");h.update(key.to_bytes());let queue_key:[u8;32]=h.finalize().into();
  if !path.exists(){if !create{return bad(503,"Database missing")}private_file(path,b"")?;}
- #[cfg(unix)] {use std::os::unix::fs::PermissionsExt;for f in [path,keypath.as_path()]{fs::set_permissions(f,fs::Permissions::from_mode(0o600))?;}}
+ #[cfg(unix)] {use std::os::unix::fs::PermissionsExt;for f in [path,keypath]{fs::set_permissions(f,fs::Permissions::from_mode(0o600))?;}}
  let db=Connection::open(path)?;db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS tenants(id TEXT PRIMARY KEY,revision INTEGER NOT NULL,state TEXT NOT NULL,head TEXT NOT NULL); CREATE TABLE IF NOT EXISTS receipts(tenant TEXT NOT NULL,seq INTEGER NOT NULL,body TEXT NOT NULL,hash TEXT NOT NULL,signature TEXT NOT NULL,PRIMARY KEY(tenant,seq),FOREIGN KEY(tenant) REFERENCES tenants(id)); CREATE TABLE IF NOT EXISTS tokens(hash TEXT PRIMARY KEY,tenant TEXT NOT NULL,actor TEXT NOT NULL,FOREIGN KEY(tenant) REFERENCES tenants(id),UNIQUE(tenant,actor)); CREATE TABLE IF NOT EXISTS job_inputs(tenant TEXT NOT NULL,id TEXT NOT NULL,input TEXT NOT NULL,PRIMARY KEY(tenant,id),FOREIGN KEY(tenant) REFERENCES tenants(id)); CREATE TABLE IF NOT EXISTS idem(tenant TEXT NOT NULL,actor TEXT NOT NULL,op TEXT NOT NULL,request TEXT NOT NULL,response TEXT NOT NULL,PRIMARY KEY(tenant,actor,op),FOREIGN KEY(tenant) REFERENCES tenants(id)); CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY,tenant TEXT NOT NULL,actor TEXT NOT NULL,id TEXT NOT NULL,UNIQUE(tenant,id),FOREIGN KEY(tenant) REFERENCES tenants(id)); CREATE TABLE IF NOT EXISTS source_cas(tenant TEXT NOT NULL,digest TEXT NOT NULL,cipher TEXT NOT NULL,PRIMARY KEY(tenant,digest),FOREIGN KEY(tenant) REFERENCES tenants(id));")?;
  Ok(Self{db,key,pin,jwk,queue_key})
  }
+ // Called before import and after every authoritative snapshot restore. The
+ // snapshot envelope also authenticates the entire database, including indexes.
+ pub(crate) fn validate_recovery(&self)->R<usize>{
+ let quick:String=self.db.query_row("PRAGMA quick_check",[],|r|r.get(0))?;
+ if quick!="ok" {return bad(503,"SQLite snapshot integrity failure")}
+ let fk:i64=self.db.query_row("SELECT count(*) FROM pragma_foreign_key_check",[],|r|r.get(0))?;
+ if fk!=0{return bad(503,"SQLite snapshot foreign-key failure")}
+ let mut st=self.db.prepare("SELECT id FROM tenants ORDER BY id LIMIT 129")?;
+ let tenants=st.query_map([],|r|r.get::<_,String>(0))?.collect::<Result<Vec<_>,_>>()?;
+ if tenants.is_empty()||tenants.len()>128{return bad(503,"Snapshot tenant bound")}
+ for tenant in &tenants{
+ let r=self.row(tenant)?;
+ let objects=r.state.get("sourceObjects").and_then(|v|v.as_object());
+ let mut q=self.db.prepare("SELECT digest,cipher FROM source_cas WHERE tenant=?")?;
+ let mut rows=q.query([tenant])?;let mut count=0usize;
+ while let Some(row)=rows.next()?{let d:String=row.get(0)?;let c:String=row.get(1)?;let obj=objects.and_then(|v|v.get(&d)).ok_or_else(||Error(503,"Uncommitted source CAS row".into()))?;
+ if !ishex(&d,64)||!c.starts_with("enc1:"){return bad(503,"Invalid encrypted CAS row")}
+ let plain=self.decrypt(tenant,&d,&c)?;if sha(&plain)!=d||obj["bytes"]!=plain.len(){return bad(503,"Recovered source commitment mismatch")}count+=1;
+ }
+ if count!=objects.map_or(0,|m|m.len()){return bad(503,"Missing encrypted CAS row")}
+ let mut q=self.db.prepare("SELECT id,input FROM job_inputs WHERE tenant=?")?;let mut rows=q.query([tenant])?;let mut count=0usize;
+ while let Some(row)=rows.next()?{let id:String=row.get(0)?;let c:String=row.get(1)?;let j=&r.state["jobs"][&id];
+ if !ishex(&id,32)||!c.starts_with("enc1:")||!matches!(j["status"].as_str(),Some("queued"|"leased"))||sha(self.decrypt(tenant,&id,&c)?)!=strv(&j["inputDigest"])?{return bad(503,"Recovered job input commitment mismatch")}count+=1;}
+ if count!=r.state["jobs"].as_object().ok_or_else(||Error(503,"Invalid jobs".into()))?.values().filter(|j|matches!(j["status"].as_str(),Some("queued"|"leased"))).count(){return bad(503,"Missing encrypted queue input")}
+ }
+ Ok(tenants.len())
+ }
+ pub(crate) fn snapshot(&self,dest:&Path)->R<()>{let path=dest.to_str().ok_or_else(||Error(422,"Snapshot path encoding".into()))?;self.db.execute("VACUUM INTO ?",[path])?;Ok(())}
  fn atomic<T>(&self,f:impl FnOnce()->R<T>)->R<T>{ self.db.execute_batch("BEGIN IMMEDIATE")?;match f(){Ok(v)=>match self.db.execute_batch("COMMIT"){Ok(())=>Ok(v),Err(e)=>{let _=self.db.execute_batch("ROLLBACK");Err(e.into())}},Err(e)=>{let _=self.db.execute_batch("ROLLBACK");Err(e)}}}
  fn cp(&self,tenant:&str,r:&Row)->R<V>{let cp=json!({"domain":"anl.checkpoint.v1","version":VERSION,"tenant":tenant,"count":r.revision+1,"head":r.head,"stateRoot":dig(&r.state)?,"signer":self.pin});Ok(json!({"checkpoint":cp,"publicKey":self.jwk,"signature":sig(&self.key,&cp)?,"ledger":r.ledger,"state":r.state}))}
  fn row(&self,tenant:&str)->R<Row>{let (revision,state,head):(i64,String,String)=self.db.query_row("SELECT revision,state,head FROM tenants WHERE id=?",[tenant],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional()?.ok_or_else(||Error(404,"Unknown tenant".into()))?;

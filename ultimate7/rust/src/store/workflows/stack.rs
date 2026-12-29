@@ -174,6 +174,24 @@ impl Store{
   let observation=json!({"responseDigest":hash(&c["responseDigest"])?,"bytes":int(&c["bytes"],1,180000)?,"media":media,"receivedAt":at,"trust":"operator-observed; gateway did not independently connect"});
   let g=extend(s,"stackTransportGrants")?.get_mut(id).unwrap();g["state"]=json!("recorded");g["observation"]=observation.clone();Ok(json!({"status":"observation-recorded","id":id,"observation":observation}))
  },
+ "stack.tunnel.set"=>{
+  check_role(a,"admin")?;shape(c,&["type","endpointDigest","enabled"])?;
+  let enabled=c["enabled"].as_bool().ok_or_else(||Error(422,"Boolean required".into()))?;
+  let mut p=json!({"endpointDigest":hash(&c["endpointDigest"])?,"enabled":enabled,"epoch":s["stackTunnelPolicy"]["epoch"].as_i64().unwrap_or(0)+1});p["digest"]=json!(dig(&p)?);s["stackTunnelPolicy"]=p.clone();Ok(json!({"status":"tunnel-policy","policyDigest":p["digest"]}))
+ },
+ "stack.tunnel.open"=>{
+  check_role(a,"operator")?;shape(c,&["type","endpointDigest"])?;limit(s,"stackTunnelGrants",500)?;
+  let p=&s["stackTunnelPolicy"];if p["enabled"]!=true||p["endpointDigest"]!=hash(&c["endpointDigest"])?{return bad(403,"Fixed tunnel endpoint denied")}
+  let id=id();let g=json!({"id":id,"owner":a.id,"endpointDigest":p["endpointDigest"],"policyDigest":p["digest"],"expires":at+30000,"state":"authorized","maxBytesPerDirection":1048576});
+  extend(s,"stackTunnelGrants")?.insert(id.clone(),g.clone());Ok(json!({"status":"authorized-fixed-tunnel","grant":g,"networkEffects":0}))
+ },
+ "stack.tunnel.close"=>{
+  check_role(a,"operator")?;shape(c,&["type","id","endpointDigest","sentBytes","receivedBytes","sentDigest","receivedDigest"])?;
+  let id=identity(&c["id"])?;let g=read_ext(s,"stackTunnelGrants",&c["id"])?.clone();own(a,&g,false)?;
+  if g["state"]!="authorized"||g["expires"].as_i64().unwrap_or(0)<=at||g["endpointDigest"]!=hash(&c["endpointDigest"])?||s["stackTunnelPolicy"]["enabled"]!=true||g["policyDigest"]!=s["stackTunnelPolicy"]["digest"]{return bad(409,"Tunnel grant stale, expired, consumed or revoked")}
+  let o=json!({"sentBytes":int(&c["sentBytes"],0,1048576)?,"receivedBytes":int(&c["receivedBytes"],0,1048576)?,"sentDigest":hash(&c["sentDigest"])?,"receivedDigest":hash(&c["receivedDigest"])?,"trust":"operator-observed mutually authenticated fixed TCP tunnel"});
+  let x=extend(s,"stackTunnelGrants")?.get_mut(id).unwrap();x["state"]=json!("recorded");x["observation"]=o.clone();Ok(json!({"status":"tunnel-observation-recorded","id":id,"observation":o}))
+ },
  "stack.broker.set"=>{
   check_role(a,"admin")?;shape(c,&["type","endpointDigest","topic","clientDigest"])?;
   let topic=text(&c["topic"],1,64)?;if !topic.bytes().all(|b|b.is_ascii_alphanumeric()||b==b'_'||b==b'-'){return bad(422,"Invalid dedicated topic")}

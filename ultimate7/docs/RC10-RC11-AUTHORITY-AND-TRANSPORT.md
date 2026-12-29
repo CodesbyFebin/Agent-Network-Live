@@ -1,0 +1,37 @@
+# RC10–RC11 bounded authority and fixed encrypted transport
+
+This is a qualification candidate, not a production deployment. Original standalone HTML, CSS, boot images, route structure and browser boot sequence are unchanged by this patch. The latest contributor SDK is preserved. No provider credentials, key material, mock services or paid resources are included.
+
+## PostgreSQL authoritative state (bounded small workspace)
+
+PostgreSQL stores the **only acknowledged authoritative image** in `anl_authority.snapshots` (schema 3): namespace, strictly increasing generation, signer pin, encrypted image and ciphertext digest. The Rust gateway verifies the AEAD envelope (XChaCha20-Poly1305, random 24-byte nonce, domain-separated key derived from externally retained native signing key; namespace, signing pin, generation bound as AAD) and reconstructs an ephemeral private SQLite connection to reuse the existing policy, RBAC, audit, CAS and idempotency implementation. All tables, including encrypted artifact content and queue inputs, are included. The request commits locally only to an ephemeral database; the HTTP response and one-time tokens are released **only after** PostgreSQL acknowledges a compare-and-swap of both generation and digest. Stale concurrent mutations return 409. No shared local writable copy or asynchronous dual-write source of truth. Application reads use a verified current primary image. The signed ledger, encrypted source and queue commitments and SQLite integrity are checked before restore. A failed CAS discards all local changes. Native worker effects are limited to pure bounded operations, so this does not claim arbitrary external exactly-once side effects.
+
+The whole-image design deliberately caps each encrypted image at 8 MiB and 128 tenants, serializes local requests, has per-process admission limits and uses operator-installed psql with read-write target session and bounded execution. It is not a normalized PostgreSQL row-level engine, a production throughput benchmark, a zero-downtime cluster orchestrator or a guarantee against independently unauthorized database rollback. Operator must fence old primaries and retain the latest generation and signed checkpoint independently; no automatic promotion or failover is attempted. Configure synchronous replication, WAL retention, monitoring, private tmpfs for temporary SQLite images and deploy a least-privilege database role (schema USAGE and SELECT/INSERT/UPDATE on the one table; separate migration role). Private runtime signing key must be recoverable from independent secure custody; no keys are in PostgreSQL. Because the signing secret derives the envelope key, compromise of the key compromises historical data too; separate KMS/hardware-backed encryption remains future work. Temporary files are mode 0600 and removed on ordinary exit, not secure-erased after hard crash. Read and write admission must be independently load-tested and the 8 MiB limit enforced before adopting this mode.
+
+Migration (stop the old writer and take a verified private backup first):
+```sh
+# Mandatory PostgreSQL environment: PGHOST, PGPORT, PGDATABASE, PGUSER,
+# PGSSLMODE=verify-full, PGSSLROOTCERT; locally store credentials in PGPASSFILE.
+anl-gateway pg-authority migrate
+anl-gateway pg-authority import WORKSPACE /private/old.sqlite /private/native-key.pem KEY_PIN
+anl-gateway pg-authority inspect WORKSPACE /private/native-key.pem KEY_PIN 1
+anl-gateway serve-pg WORKSPACE /private/native-key.pem KEY_PIN MIN_GENERATION 8787
+```
+Use lowercase namespace. Import is create-only, no overwrite. Initial generation 1. Never run the old SQLite writer after migration. Only the explicit isolated test mode permits PGHOST=127.0.0.1, PGSSLMODE=disable, ANL_PG_LOCAL_TEST=yes. Retain generation and checkpoint beyond the database before failover; production TLS verify-full and failover must be tested in the operator environment. The physical standby test deliberately stops the primary before promotion, waits for synchronous replication and restores stored source, session and job from the encrypted image. Full app state recovery is scoped to this bounded mode, not unrestricted PostgreSQL HA.
+
+## Linker fixed-destination mTLS TCP relay
+
+`stack.tunnel.set` is an admin-only exact endpoint digest, enabled flag, and monotonically changing policy epoch. `stack.tunnel.open` creates an actor-bound short authorization; `stack.tunnel.close` records exact SHA-256/count of each direction only if the authorization and policy remain active. The operator adapter `integrations/linker-tunnel.mjs` uses TLS 1.3, independently pinned CA bytes, client/server X.509 DER hashes and hostname verification. Server authenticates the designated client before connecting to a fixed loopback destination, and client listens only on loopback for one connection. Both directions capped at one MiB, lease 30s, no SOCKS, arbitrary routes, general VPN, tunneling to arbitrary third parties or credential forwarding. Existing grants time out in at most 30s; revocation prevents new authorization and successful observation, but does not undo bytes sent before expiry. The evidence describes operator-observed transport, not an independent network attestation.
+
+JSON config: host (fixed IPv4), port (1024–65535), serverName, serverPin, clientPin, caDigest, ca/cert/key local file paths; server additionally requires bindHost, destinationHost=127.0.0.1, destinationPort. Only permitted operator-owned destination and peer. Calculate exact endpointDigest using exported function; set signed admin policy, then use server and client CLI:
+```sh
+node integrations/linker-tunnel.mjs serve /private/server.json
+ANL_GATEWAY_TRUST_FILE=/private/native-public.json ANL_TOKEN=... node integrations/linker-tunnel.mjs connect /private/client.json http://127.0.0.1:8787
+```
+The client prints an ephemeral loopback port; connect once with your own permitted TCP client. The CLI terminates after both directions complete and native receipt is recorded. Never expose arbitrary destinations.
+
+## Hosted staging
+Existing pinned edge can launch serve-pg with ANL_PG_NAMESPACE, ANL_PG_KEY_FILE, ANL_PG_KEY_PIN, ANL_PG_MIN_GENERATION, PostgreSQL verify-full environment and private credential file. It retains the exact UI pin and independently pinned ledger prefix, never initializes the database, and only exposes the existing restricted HTTP routes. Keep key, passfile and CA in private persistent data directory. Start only in separately authorized staging environment; verify ready, signed checkpoint continuity, exact UI, authentication, full backup/rollback. Rollback requires fencing candidate writes and restoring only an independently verified latest generation; never restart stale SQLite. Existing public Hostinger site remains untouched.
+
+## External and distribution gates
+Existing fixed provider adapters remain operator-only and require real authorized ArcBox, NetBird, ANP and LAD hosts. No simulated provider or production identity. RocketMQ real broker qualification from RC9 remains scoped to loopback; use dedicated authenticated TLS broker and separately verify actual SDK certificate handling. Release-trust verifier remains actual Ed25519/RFC3161 and independent pins; no independent custody material yet. Cross-platform builds and signatures are separate, macOS runner and mobile device acceptance remain pending. No full production claim without actual external infrastructure, recovery, independent trust, platform signatures and authorized Hostinger deployment.

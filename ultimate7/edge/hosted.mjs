@@ -89,15 +89,31 @@ function reply(req,res,status,body,type='application/json; charset=utf-8'){
  const b=Buffer.isBuffer(body)?body:Buffer.from(JSON.stringify(body));
  res.writeHead(status,{...safety,...([408,413].includes(status)?{Connection:'close'}:{}),'Content-Type':type,'Content-Length':b.length});res.end(req.method==='HEAD'?undefined:b);
 }
-export async function startEdge({binary,binarySha,dataDir,trustPath,trustSha,tokenPath,origin,listenHost='127.0.0.1',listenPort=0,htmlPath=join(ROOT,'standalone/AgentNetwork-Live-Ultimate-7.0-MAX-Standalone.html')}){
+export async function startEdge({binary,binarySha,dataDir,trustPath,trustSha,tokenPath,origin,listenHost='127.0.0.1',listenPort=0,postgres=null,htmlPath=join(ROOT,'standalone/AgentNetwork-Live-Ultimate-7.0-MAX-Standalone.html')}){
  const publicOrigin=parsedOrigin(origin);
  requireTrue(listenHost==='127.0.0.1'||listenHost==='0.0.0.0','Invalid listen host');
  requireTrue(Number.isInteger(listenPort)&&listenPort>=0&&listenPort<=65535,'Invalid HTTP port');
  const bs=await checked(binary,{max:MAX_NATIVE});requireTrue((bs.mode&0o022)===0&&(bs.mode&0o111)!==0&&isHash(binarySha)&&await fileDigest(binary,MAX_NATIVE)===binarySha,'Pinned executable validation failed');
  await checked(dataDir,{privateFile:true,dir:true});requireTrue(!below(ROOT,dataDir)&&!below(dataDir,ROOT),'Data directory must be separate from application files');
  requireTrue(below(dataDir,trustPath)&&below(dataDir,tokenPath)&&trustPath!==tokenPath,'Trust and token files must be inside private data directory');
- const db=join(dataDir,'workspace.sqlite');await checked(db,{privateFile:true,max:2*1024*1024*1024});await checked(db+'.ed25519.pem',{privateFile:true,max:8192});
- for(const suffix of ['-wal','-shm']){try{await checked(db+suffix,{privateFile:true,max:2*1024*1024*1024})}catch(e){if(e.code!=='ENOENT')throw e}}
+ const db=join(dataDir,'workspace.sqlite');
+ let childArgs=['serve',db,'0',htmlPath],childEnv={PATH:process.env.PATH||'/usr/bin:/bin',HOME:dataDir,TMPDIR:dataDir};
+ if(postgres){
+  const {namespace,keyFile,keyPin,minGeneration,env}=postgres;
+  requireTrue(/^[a-z0-9_-]{1,48}$/.test(namespace)&&isHash(keyPin)&&Number.isSafeInteger(minGeneration)&&minGeneration>=1&&below(dataDir,keyFile),'Pinned PG namespace/key/generation required');
+  await checked(keyFile,{privateFile:true,max:8192});
+  requireTrue(env&&typeof env.PGHOST==='string'&&typeof env.PGDATABASE==='string'&&typeof env.PGUSER==='string','Explicit PostgreSQL connection required');
+  // Do not accept shell or libpq overrides; production requires verify-full.
+  const test=env.ANL_PG_LOCAL_TEST==='yes'&&env.PGHOST==='127.0.0.1';
+  requireTrue(test?env.PGSSLMODE==='disable':env.PGSSLMODE==='verify-full','PostgreSQL TLS required');
+  if(!test){requireTrue(below(dataDir,env.PGSSLROOTCERT)&&below(dataDir,env.PGPASSFILE),'Private pinned PG CA and passfile paths required');await checked(env.PGSSLROOTCERT,{max:65536});await checked(env.PGPASSFILE,{privateFile:true,max:65536})}
+  for(const k of ['PGHOST','PGPORT','PGDATABASE','PGUSER','PGSSLROOTCERT','PGSSLMODE','PGPASSFILE','ANL_PG_LOCAL_TEST'])if(env[k])childEnv[k]=String(env[k]);
+  if(test&&env.PGPASSWORD)childEnv.PGPASSWORD=env.PGPASSWORD;
+  childArgs=['serve-pg',namespace,keyFile,keyPin,String(minGeneration),'0',htmlPath];
+ }else{
+  await checked(db,{privateFile:true,max:2*1024*1024*1024});await checked(db+'.ed25519.pem',{privateFile:true,max:8192});
+  for(const suffix of ['-wal','-shm']){try{await checked(db+suffix,{privateFile:true,max:2*1024*1024*1024})}catch(e){if(e.code!=='ENOENT')throw e}}
+ }
  await checked(htmlPath,{max:4*1024*1024});requireTrue(sha(await readFile(htmlPath))===EXPECTED_UI,'Original standalone HTML digest mismatch');
  // One supervisor per workspace; no automatic stale lock removal (operator must inspect).
  const lock=join(dataDir,'.anl-edge.lock');await writeFile(lock,String(process.pid),{mode:0o600,flag:'wx'});
@@ -111,10 +127,10 @@ export async function startEdge({binary,binarySha,dataDir,trustPath,trustSha,tok
   })();return closing;
  };
  try{
-  child=spawn(binary,['serve',db,'0',htmlPath],{stdio:['ignore','ignore','pipe'],env:{PATH:process.env.PATH||'/usr/bin:/bin',HOME:dataDir,TMPDIR:dataDir}});
+  child=spawn(binary,childArgs,{stdio:['ignore','ignore','pipe'],env:childEnv});
   child.once('exit',()=>{alive=false});child.on('error',()=>{alive=false});
   nativePort=await new Promise((ok,fail)=>{
-   let buf='';const t=setTimeout(()=>fail(Error('Native startup deadline exceeded')),10000);
+   let buf='';const t=setTimeout(()=>fail(Error('Native startup deadline exceeded')),postgres?45000:10000);
    const finish=(err,v)=>{clearTimeout(t);err?fail(err):ok(v)};
    child.once('error',()=>finish(Error('Native process spawn failed')));
    child.once('exit',()=>finish(Error('Native process exited before readiness')));
@@ -162,7 +178,7 @@ export async function startEdge({binary,binarySha,dataDir,trustPath,trustSha,tok
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  const env=process.env;
- startEdge({binary:env.ANL_RUST_BIN,binarySha:env.ANL_RUST_SHA256,dataDir:env.ANL_DATA_DIR,trustPath:env.ANL_TRUST_FILE,trustSha:env.ANL_TRUST_SHA256,tokenPath:env.ANL_VERIFY_TOKEN_FILE,origin:env.ANL_PUBLIC_ORIGIN,listenHost:env.ANL_EDGE_BIND||'127.0.0.1',listenPort:Number(env.PORT||3000)}).then(edge=>{
+ startEdge({binary:env.ANL_RUST_BIN,binarySha:env.ANL_RUST_SHA256,dataDir:env.ANL_DATA_DIR,trustPath:env.ANL_TRUST_FILE,trustSha:env.ANL_TRUST_SHA256,tokenPath:env.ANL_VERIFY_TOKEN_FILE,origin:env.ANL_PUBLIC_ORIGIN,listenHost:env.ANL_EDGE_BIND||'127.0.0.1',listenPort:Number(env.PORT||3000),postgres:env.ANL_PG_NAMESPACE?{namespace:env.ANL_PG_NAMESPACE,keyFile:env.ANL_PG_KEY_FILE,keyPin:env.ANL_PG_KEY_PIN,minGeneration:Number(env.ANL_PG_MIN_GENERATION),env}:null}).then(edge=>{
   console.log('Authenticated native edge readiness verified.');
   for(const sig of ['SIGTERM','SIGINT'])process.once(sig,()=>edge.close().then(()=>process.exit(0)));
  }).catch(e=>{console.error('Edge startup refused: '+e.message);process.exitCode=1});

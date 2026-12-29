@@ -105,6 +105,9 @@ jobs:
         working-directory: ultimate7
       - run: node --test tests/rust-native.mjs
         working-directory: ultimate7
+      - name: Actual fixed mutually authenticated TLS tunnel
+        working-directory: ultimate7
+        run: node --test --test-name-pattern='Actual fixed mTLS' tests/linker-tunnel.mjs
       - name: Qualify actual PostgreSQL checkpoint replica
         working-directory: ultimate7
         env:
@@ -140,6 +143,10 @@ jobs:
         working-directory: ultimate7
         timeout-minutes: 5
         run: ANL_RUST_BIN=rust/target/release/anl-gateway node --test tests/postgres-failover.mjs
+      - name: Actual PostgreSQL authoritative encrypted state failover
+        working-directory: ultimate7
+        timeout-minutes: 6
+        run: ANL_RUST_BIN=rust/target/release/anl-gateway node --test tests/postgres-authority.mjs
   browser:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
