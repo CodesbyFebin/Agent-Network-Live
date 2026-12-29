@@ -17,3 +17,6 @@ Commands: init, serve, status, command (JSON stdin), bundle, git-proof [repo] [f
 Tests: npm test; npm run test:standalone; cargo test --manifest-path rust/Cargo.toml --all-targets; npm run test:native (build native first); ANL_BROWSER_NATIVE=1 node tests/browser.mjs (requires installed Playwright).
 
 Read docs/NATIVE-AUTHORITY-RC2.md and evidence/ before release. No unrestricted production certification or signed platform distributions claimed.
+
+## RC3 federation evidence intake
+Network → Open federation inspector in the existing Rust control-plane view. Inspect LAD/A2A, ANP, ArcBox, NetBird and Agentizable exports; verify a signed LAD card with an independent public-key pin; save a minimized observation or explicitly commit it to the authenticated native ledger. No provider traffic or VM/VPN/payment actions. Run `node federation/inspect.mjs --help` for CLI usage. See docs/FEDERATION-MERGE-RC3.md for the exact archive and licensing decisions.

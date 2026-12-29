@@ -1,0 +1,167 @@
+[
+  {
+    "archive": "arcbox-master.zip",
+    "sha256": "9456f675ebe20fea3e6b75f1d9f31f1f76d21e1d56172638b3367f0c9c8299a2",
+    "files": 2037,
+    "uncompressedBytes": 39234295,
+    "strategy": "Runtime inspection contract; no execution or VM lifecycle changes",
+    "vendored": [
+      {
+        "source": "LICENSE-APACHE",
+        "path": "federation/vendor/arcbox/LICENSE-APACHE",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+        "bytes": 11357
+      },
+      {
+        "source": "LICENSE-MIT",
+        "path": "federation/vendor/arcbox/LICENSE-MIT",
+        "sha256": "de92348ad3708b54c0252320847bc1a65639f76ffb14d1b31bfff2a8e546aa61",
+        "bytes": 1068
+      },
+      {
+        "source": "NOTICE.md",
+        "path": "federation/vendor/arcbox/NOTICE.md",
+        "sha256": "ff4dc6e6dbaeb204bff6809b97add0d3296fc4fec3d67823a2d102b6ff898494",
+        "bytes": 505758
+      },
+      {
+        "source": "rpc/arcbox-protocol/proto/arcbox/sandbox/v1/sandbox.proto",
+        "path": "federation/vendor/arcbox/rpc/arcbox-protocol/proto/arcbox/sandbox/v1/sandbox.proto",
+        "sha256": "3e446083875552ca95b0a75648d43631ec7a608abf72070056b78961625094fc",
+        "bytes": 29376
+      }
+    ]
+  },
+  {
+    "archive": "AgentNetworkProtocol-main.zip",
+    "sha256": "82b05dd368c8b428d1b643531a12f6226eba45e02734bcd5ebc36a737c36fa54",
+    "files": 498,
+    "uncompressedBytes": 59205265,
+    "strategy": "Agent Description and Discovery parsing; original example checked privately, synthetic fixture distributed; no DID resolution",
+    "vendored": [
+      {
+        "source": "LICENSE",
+        "path": "federation/vendor/anp/LICENSE",
+        "sha256": "f5a63d5c6d18eab4471b52960e79e61b75c5adb72b78acef084f2f8ac3844b94",
+        "bytes": 11354
+      },
+      {
+        "source": "07-anp-agent-description-protocol-specification.md",
+        "path": "federation/vendor/anp/07-anp-agent-description-protocol-specification.md",
+        "sha256": "1c77b52dea725bb9b915707dba873043a3fb930df2829e426164144df442819a",
+        "bytes": 30746
+      },
+      {
+        "source": "08-ANP-Agent-Discovery-Protocol-Specification.md",
+        "path": "federation/vendor/anp/08-ANP-Agent-Discovery-Protocol-Specification.md",
+        "sha256": "47d549f2faddc0fc7cad7e3141a64565e2964ce8d0d2bca78ebd1f738ea69bf9",
+        "bytes": 7948
+      }
+    ],
+    "reviewedOnly": [
+      {
+        "source": "examples/adp/hotel/examples/ad.json",
+        "sha256": "01c98a3baf8a7c45912b2da5c25f95d2e4d7ed383593fa28834e0c9dc4536711",
+        "bytes": 5354
+      }
+    ]
+  },
+  {
+    "archive": "lad-main.zip",
+    "sha256": "0c374e2023ea640c70e1821a86fab5eb75a33f401f3fa5ec3e14cc14072ab994",
+    "files": 64,
+    "uncompressedBytes": 14108080,
+    "strategy": "Vendored schema and ES256 card verification, no mDNS broadcast",
+    "vendored": [
+      {
+        "source": "LICENSE",
+        "path": "federation/vendor/lad/LICENSE",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "bytes": 11358
+      },
+      {
+        "source": "spec/schemas/discovery-response.json",
+        "path": "federation/vendor/lad/spec/schemas/discovery-response.json",
+        "sha256": "3074a7b9705670c6e3f9993a022f6fd60dd6844a541773866171c642c6c855b6",
+        "bytes": 3055
+      },
+      {
+        "source": "spec/schemas/mdns-txt-record.json",
+        "path": "federation/vendor/lad/spec/schemas/mdns-txt-record.json",
+        "sha256": "3ffd09b02c4edab53262036775346a4f8d93770d48b7084e930f3dd1d35aecd3",
+        "bytes": 1261
+      },
+      {
+        "source": "spec/spec.md",
+        "path": "federation/vendor/lad/spec/spec.md",
+        "sha256": "35842d1e608feb8ad21d5a32c2638d990be8c69fb9f3ab02a214f469f5d64111",
+        "bytes": 28879
+      }
+    ]
+  },
+  {
+    "archive": "netbird-main.zip",
+    "sha256": "4d3637c103aef8cbffa5f81ee9dfaeb066809973de7fb56b286eb969089a1d7a",
+    "files": 3983,
+    "uncompressedBytes": 36905913,
+    "strategy": "Status adapter; no overlay or policy changes",
+    "vendored": [
+      {
+        "source": "LICENSE",
+        "path": "federation/vendor/netbird/LICENSE",
+        "sha256": "8343fe949e32a30e2261c4f0967365271d08c4644e879dec5b998d1af666fdb3",
+        "bytes": 1788
+      },
+      {
+        "source": "agent-network/README.md",
+        "path": "federation/vendor/netbird/agent-network/README.md",
+        "sha256": "0ab21a95e219c2f74759a0f1a64b19d028a42481fb0611a0b93c4e4d70edfe4b",
+        "bytes": 7497
+      }
+    ]
+  },
+  {
+    "archive": "agent-bounties-main.zip",
+    "sha256": "d5fa862f8a3405359a99c122f2b8422ac9fbed85a9ca5ccdffd5c3cb6e844e9e",
+    "files": 2241,
+    "uncompressedBytes": 106204916,
+    "strategy": "Vendored discovery manifest schema, no wallet or settlement",
+    "vendored": [
+      {
+        "source": "LICENSE",
+        "path": "federation/vendor/agentizable/LICENSE",
+        "sha256": "7b633a7bdf1f10ec72329c2dba1bf6f4f6f29c24affe67f62e779979b6092068",
+        "bytes": 281
+      },
+      {
+        "source": "schemas/discovery-manifest.v2.json",
+        "path": "federation/vendor/agentizable/schemas/discovery-manifest.v2.json",
+        "sha256": "33f330dd3ecbdffd3a61ee633d3ac3350649a799ba13999bdef31f0401f0b38a",
+        "bytes": 8556
+      },
+      {
+        "source": "site/.well-known/agent-bounties.json",
+        "path": "federation/vendor/agentizable/site/.well-known/agent-bounties.json",
+        "sha256": "25002e85b7468267c315b4fdfc755a2bf1f67d0bea9fdccf85499c2e4eb843c9",
+        "bytes": 28195
+      }
+    ]
+  },
+  {
+    "archive": "0xsp-Mongoose-0xsp-red.zip",
+    "sha256": "5de796682676eba34ec363da16f06f338de786fa56427d39450796c8273925d1",
+    "files": 83,
+    "uncompressedBytes": 13869200,
+    "strategy": "Static inventory only; no GPL code, exploit, credential, agent, binary or command channel imported",
+    "vendored": []
+  },
+  {
+    "archive": "agentnetwork-live-v2-unified-2.0.0 (1).zip",
+    "sha256": "8863afc74a2a4047e6546d085317ab15b58bb0821448d17faf857559475063e7",
+    "files": 60,
+    "uncompressedBytes": 1654703,
+    "strategy": "User-supplied v2 TypeScript kernel/API/CLI/MCP preserved as separate reference; not an authenticated authority",
+    "vendored": [],
+    "entries": 83
+  }
+]

@@ -24,3 +24,18 @@ test('Node legacy database opens natively without changing its signing key; Rust
 test('Native MCP stdio real process, authentication, and persistent worker receipt',t=>{const dir=mkdtempSync(join(tmpdir(),'anl-native-mcp-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));const file=join(dir,'db');const i=run(['init',file]);let s=run(['status',file],i.token);const msgs=[{jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-06-18'}},{jsonrpc:'2.0',method:'notifications/initialized'},{jsonrpc:'2.0',id:2,method:'tools/list'},{jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'sha256',arguments:{input:'abc',pin:s.tools.sha256.approved,expectedRevision:0,idempotency:'mcp-native'}}}];const p=spawnSync(bin,['mcp',file],{input:msgs.map(x=>JSON.stringify(x)).join('\n')+'\n',env:{...process.env,ANL_TOKEN:i.token},encoding:'utf8'});assert.equal(p.status,0,p.stderr);const out=p.stdout.trim().split('\n').map(JSON.parse);assert.equal(out.length,3);assert.equal(out[1].result.tools.length,2);assert.equal(JSON.parse(out[2].result.content[0].text).output,sha('abc'));assert.equal(run(['status',file],i.token).revision,1)});
 
 test('Actual local Git exact commit manifest and file digest, no working-tree trust',t=>{const dir=mkdtempSync(join(tmpdir(),'anl-git-proof-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));const git=(args)=>{const p=spawnSync('git',['-C',dir,...args],{encoding:'utf8'});assert.equal(p.status,0,p.stderr);return p.stdout.trim()};git(['init','--quiet','--object-format=sha1']);git(['config','user.email','fixture@example.invalid']);git(['config','user.name','Qualification fixture']);writeFileSync(join(dir,'a.txt'),'pinned source');git(['add','a.txt']);git(['commit','--quiet','-m','fixture']);const head=git(['rev-parse','HEAD']);writeFileSync(join(dir,'a.txt'),'working tree changed');const receipt=run(['git-proof',dir,head]);assert.equal(receipt.manifest.commit,head);assert.equal(receipt.manifest.files[0].sha256,sha('pinned source'));assert.notEqual(spawnSync(bin,['git-proof',dir,'HEAD']).status,0)});
+
+test('Federation CLI real native ledger commitment and independent verification',async t=>{
+ const f=await nativeFixture();t.after(f.close);
+ const input=resolve('federation/fixtures/anp-description.json');
+ const cli=resolve('federation/inspect.mjs');
+ const offline=spawnSync(process.execPath,[cli,'anp',input],{encoding:'utf8'});assert.equal(offline.status,0,offline.stderr);
+ assert.equal(JSON.parse(offline.stdout).commitment,null);
+ // Event loop must remain free to serve the HTTP request; gateway itself is separate process.
+ const p=spawn(process.execPath,[cli,'anp',input,'--commit',f.url],{env:{...process.env,ANL_TOKEN:f.init.token},stdio:['ignore','pipe','pipe']});
+ let out='',err='';p.stdout.on('data',d=>out+=d);p.stderr.on('data',d=>err+=d);const [code]=await once(p,'close');assert.equal(code,0,err);const r=JSON.parse(out);
+ assert.match(r.commitment.observationSha256,/^[a-f0-9]{64}$/);assert.equal((await f.status()).revision,1);
+ const b=ok(await f.request('/api/v1/bundle'));assert.equal(verifyBundle(b,f.init.keyPin,f.init.tenant,r.commitment.head).valid,true);
+ assert.equal(b.ledger.at(-1).body.operation,'task.create');assert.ok(!JSON.stringify(b).includes('private-provider-marker'));
+ const denied=spawnSync(process.execPath,[cli,'anp',input,'--commit','https://fixture.invalid'],{env:{...process.env,ANL_TOKEN:f.init.token},encoding:'utf8'});assert.notEqual(denied.status,0);assert.match(denied.stderr,/loopback/);
+});

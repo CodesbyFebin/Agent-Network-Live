@@ -1,6 +1,6 @@
 {
   "name": "agentnetwork-live",
-  "version": "7.0.0-rc.2",
+  "version": "7.0.0-rc.3",
   "private": true,
   "type": "module",
   "engines": {
@@ -13,7 +13,8 @@
     "build:standalone": "python3 standalone/bundle.py standalone/AgentNetwork-Live-Ultimate-7.0-MAX-Standalone.html",
     "start:compat": "node server/cli.mjs serve",
     "build:native": "cargo build --manifest-path rust/Cargo.toml --bin anl-gateway",
-    "test:native": "node --test tests/rust-native.mjs"
+    "test:native": "node --test tests/rust-native.mjs",
+    "inspect:federation": "node federation/inspect.mjs"
   },
   "license": "Apache-2.0"
 }
