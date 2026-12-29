@@ -1,5 +1,6 @@
 //! Native loopback service, CLI, independent proof verifier and MCP stdio. No Node runtime.
 mod store;
+mod git_proof;
 use axum::{Router,extract::{State,Request},body::to_bytes,http::{StatusCode,HeaderMap,HeaderValue,header},response::{Response,IntoResponse},Json};
 use serde_json::{Value as V,json};
 use std::{sync::{Arc,Mutex},path::Path,io::{self,BufRead,Read,Write},time::Duration};
@@ -50,7 +51,8 @@ fn mcp(s:Store,token:&str)->R<()>{let mut reader=io::BufReader::new(io::stdin().
 fn print(v:&V)->R<()>{println!("{}",serde_json::to_string_pretty(v).map_err(|_|Error(503,"Serialization failed".into()))?);Ok(())}
 async fn run()->R<()>{let args=std::env::args().skip(1).collect::<Vec<_>>();let cmd=args.first().map(String::as_str).unwrap_or("help");let file=args.get(1).map(String::as_str).unwrap_or("data/workspace.sqlite");
  if cmd=="__worker"{return store::worker(file)}
- if cmd=="help"{println!("anl-gateway init [db] | serve [db] [port] [html] | status [db] | command [db] | bundle [db] | mcp [db] | verify bundle.json keyPin tenant [head]\nANL_TOKEN required for authenticated CLI; native server loopback only.");return Ok(())}
+ if cmd=="git-proof"{return print(&git_proof::prove(Path::new(file),args.get(2).map(String::as_str).unwrap_or(""))?)}
+ if cmd=="help"{println!("anl-gateway init [db] | serve [db] [port] [html] | status [db] | command [db] | bundle [db] | mcp [db] | git-proof [repo] [full-commit] | verify bundle.json keyPin tenant [head]\nANL_TOKEN required for authenticated CLI; native server loopback only.");return Ok(())}
  if cmd=="verify"{let b:V=serde_json::from_reader(std::fs::File::open(file)?).map_err(|_|Error(422,"Invalid bundle JSON".into()))?;return print(&verify_bundle(&b,args.get(2).map(String::as_str).unwrap_or(""),args.get(3).map(String::as_str).unwrap_or(""),args.get(4).map(String::as_str))?)}
  let s=Store::open(Path::new(file),cmd=="init")?;if cmd=="init"{return print(&s.init()?)}
  if cmd=="serve"{let port=args.get(2).map(String::as_str).unwrap_or("8787").parse::<u16>().map_err(|_|Error(422,"Invalid port".into()))?;return serve(s,port,Path::new(args.get(3).map(String::as_str).unwrap_or("standalone/AgentNetwork-Live-Ultimate-7.0-MAX-Standalone.html"))).await}

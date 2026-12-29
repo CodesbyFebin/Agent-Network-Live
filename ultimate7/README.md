@@ -12,7 +12,7 @@ Windows uses rust/target/debug/anl-gateway.exe. Rust/cargo and Python 3 needed f
 
 Connect explicitly from the Rust view at http://127.0.0.1:8787 using the token from initialization. Keep the public key pin and head independently. The gateway is intentionally loopback-only, not a publicly exposed production server. Avoid putting credentials or sensitive text in commands. Token and key files must not be shared. For existing Node DBs, retain a backup; the native runtime reads the current ledger and signer. Existing key and signer are not rotated on migration. New queued payloads encrypted; old plaintext records are not retroactively encrypted. Do not switch back to Node while Rust-encrypted queued jobs are pending.
 
-Commands: init, serve, status, command (JSON stdin), bundle, verify bundle.json keyPin tenant [head], mcp (stdio); authenticated CLI uses ANL_TOKEN. Native hash and arithmetic only, no arbitrary shell/network access. Deployment gate records intent only. To launch Node explicitly: npm run start:compat.
+Commands: init, serve, status, command (JSON stdin), bundle, git-proof [repo] [full commit ID], verify bundle.json keyPin tenant [head], mcp (stdio); authenticated CLI uses ANL_TOKEN. Native hash and arithmetic only, no arbitrary shell/network access. Deployment gate records intent only. To launch Node explicitly: npm run start:compat.
 
 Tests: npm test; npm run test:standalone; cargo test --manifest-path rust/Cargo.toml --all-targets; npm run test:native (build native first); ANL_BROWSER_NATIVE=1 node tests/browser.mjs (requires installed Playwright).
 

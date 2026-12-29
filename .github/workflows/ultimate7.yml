@@ -88,6 +88,25 @@ jobs:
         working-directory: ultimate7
       - run: node --test tests/rust-native.mjs
         working-directory: ultimate7
+      - name: Build optimized native binary
+        run: cargo build --release --locked --bin anl-gateway
+      - name: Qualify published native executable
+        working-directory: ultimate7
+        run: ANL_RUST_BIN=rust/target/release/anl-gateway node --test tests/rust-native.mjs
+      - name: Prepare exact-head native artifact
+        run: |
+          mkdir -p ../native-dist
+          cp target/release/anl-gateway ../native-dist/anl-gateway
+          cp Cargo.lock ../native-dist/Cargo.lock
+          cd ../native-dist
+          sha256sum anl-gateway Cargo.lock > SHA256SUMS
+          printf 'Exact source head: %s\n' "$(git rev-parse HEAD)" > BUILD-HEAD.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agentnetwork-native-linux-x86_64
+          path: ultimate7/native-dist/
+          if-no-files-found: error
+          retention-days: 7
   browser:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04

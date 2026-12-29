@@ -1,6 +1,8 @@
 # RC2 — native authority qualification candidate
 The native path is a standalone Rust executable, not a Node proxy. Compile from the included Rust source. Node remains a compatibility oracle for original regressions, legacy database cross-checking and test harnesses.
 
+The CLI also supports git-proof [local repository path] [full commit ID], reading actual regular Git blobs, refusing symlinks/submodules and comparing exact commit identity. It emits a canonical SHA-256 source manifest without trusting the working tree. It never executes arbitrary Git hooks, writes to the repository, or claims remote attestation.
+
 Core contract: local loopback 127.0.0.1 only; bearer authentication, tenant/actor RBAC, exact protected JSON envelopes, request limits, idempotency and revision CAS; SQLite WAL transactions; existing wire format anl-v7.1; signature, state root and full ledger verified before mutation; Ed25519 PKCS#8 key file and JWK pin compatible with prior Node database. Newly submitted payloads encrypted with XChaCha20-Poly1305, bound to tenant and job. Legacy plaintext queue records remain readable (run/cancel to clear); backup before any transition. Do not alternate writers if an encrypted job is pending. Job worker uses only fixed Rust SHA-256 and arithmetic grammar, separate subprocess, wall timeout, Linux no-new-privileges and Unix CPU/address-space limits. This is not an arbitrary-code sandbox. Source/task proof means a real file-content commitment, not code correctness; deployment records are still intent-only.
 
 Qualification: hosted Rust build/test, real native HTTP and MCP subprocess tests, existing Node and standalone regressions, and Chromium/Firefox/WebKit native UI integration. Do not claim a pass until the exact head workflow reports it.
