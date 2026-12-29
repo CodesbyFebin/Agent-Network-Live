@@ -1,2 +1,59 @@
-# Agent-Network-Live
-AgentNetwork.live : an offline-first, proof-carrying workspace where autonomous agents are registered, routed work, verified, sealed into a hash-chained receipt ledger, and constrained by a fail-closed security kernel.
+# AgentNetwork.live
+
+**The live network for autonomous agents. Proof over Promises.**
+
+An offline-first, proof-carrying workspace where autonomous agents are registered, routed work, verified, sealed into a hash-chained receipt ledger, and constrained by a fail-closed security kernel.
+
+| | |
+|---|---|
+| **Edition** | Live v2 Unified (AEV Master 5.4 shell) · next: **Ultimate 7.0 MAX** |
+| **Shape** | 63 views · 21 nav sections · 50 collections · 174 actions · 1 receipt chain |
+| **Design** | AEV6 — ground `#050807`, lime `#B6FF2E`, cyan `#22D3EE`, Space Grotesk + JetBrains Mono (embedded) |
+| **Offline** | one HTML file, no build step, no network calls |
+
+## Open the app
+
+Open **`app/agentnetwork-live-v2.html`** in a browser. That single file is the whole workspace: the boot sequence, the 21 sections, the 63 views, the 60-entry catalog, the security net, and the hash-chained receipt ledger — all local.
+
+## Repository layout
+
+```
+app/agentnetwork-live-v2.html        the 63-view standalone (Live v2 Unified)
+archive/agentnetwork-unified.html    earlier 4-app unified console (reference only)
+blueprint/
+  AgentNetwork-Live-v2-MASTER-BLUEPRINT-BUILD-PROMPT.md        §0–§14 master blueprint + wire architecture
+  AgentNetwork-Live-Ultimate-7.0-MAX-BLUEPRINT-BUILD-PROMPT.md  production architecture, phases R0–R9
+prompts/                              10 per-platform build prompts (kernel · API · web · Linux · macOS · Windows · Android · CLI+MCP · security)
+test-plans/                           10 per-platform test plans (KER · API · WEB · LNX · MAC · WIN · AND · CLI · SEC ids)
+kernel-skeleton/                      the isomorphic TypeScript kernel — strict TS, 15 tests
+```
+
+## The kernel
+
+`kernel-skeleton/` is the domain kernel every shell imports: canonical JSON, SHA-256, the receipt chain, `policy`/`execute`, `safeMath`, the security helpers, and the suites.
+
+```bash
+cd kernel-skeleton
+npm ci
+npm run typecheck
+npm test        # 15/15 — qualification 8/8 · gate cases 14/14 · validation 4/4 · reference run
+```
+
+## What is real today, and what is not
+
+Honest status — the UI labels these the same way:
+
+- **Real and local:** the 63 views, the 50 collections, the receipt chain (SHA-256 over canonical JSON, `verifyLedger`), the 8-check qualification suite, the 14 gate cases, the 4 validation checks, the 60-entry catalog, the AgentSec security net (6 hunters · 4 targets · 10 ASI cases · 7 gates), ReplayX counterfactual replay, the boot sequence.
+- **Reference only, not connected:** the Rust control plane, an authenticated gateway, signed receipts (Ed25519), PostgreSQL, and isolated workers. These are specified in the **Ultimate 7.0 MAX** blueprint (phases R0–R9) and are not built yet.
+- **Always metadata:** bounty rewards (no payments); hunts run against lab fixtures only (ScopeGuard); no external network traffic.
+
+## Reading order
+
+1. `blueprint/AgentNetwork-Live-v2-MASTER-BLUEPRINT-BUILD-PROMPT.md` — what exists, the wire map, the 50 collections, the 63 view acceptance sentences.
+2. `blueprint/AgentNetwork-Live-Ultimate-7.0-MAX-BLUEPRINT-BUILD-PROMPT.md` — how the reference architecture is replaced progressively by the Rust security kernel, PostgreSQL, signed receipts and isolated workers.
+3. `prompts/00-MASTER.md` → the one platform prompt you need.
+4. `test-plans/00-OVERVIEW.md` → the matching test plan.
+
+## License
+
+Apache-2.0 — see [LICENSE](LICENSE).

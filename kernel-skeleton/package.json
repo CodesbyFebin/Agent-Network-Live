@@ -1,0 +1,24 @@
+{
+  "name": "@agentnetwork/kernel",
+  "version": "0.1.0",
+  "description": "AgentNetwork.live Live v2 \u2014 isomorphic domain kernel: canonical JSON, SHA-256, receipt chain, policy, suites.",
+  "type": "module",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && node --test dist/test/"
+  },
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "@types/node": "^20.0.0"
+  }
+}
