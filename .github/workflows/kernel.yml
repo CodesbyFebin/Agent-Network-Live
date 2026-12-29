@@ -16,17 +16,27 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: kernel-skeleton
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref }}
-          fetch-depth: 1
+      # This repository uses the sha256 git object format, which actions/checkout
+      # cannot read yet ("mismatched algorithms: client sha1; server sha256").
+      # Fetch the source tarball from the API instead of cloning.
+      - name: Fetch source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p src
+          curl -sSfL -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/tarball/${GITHUB_SHA}" \
+            | tar xz -C src --strip-components=1
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
+      - name: Install
+        working-directory: src/kernel-skeleton
+        run: npm ci
+      - name: Typecheck
+        working-directory: src/kernel-skeleton
+        run: npm run typecheck
+      - name: Test
+        working-directory: src/kernel-skeleton
+        run: npm test
