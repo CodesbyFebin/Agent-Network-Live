@@ -1,4 +1,4 @@
-import fs from 'node:fs';import vm from 'node:vm';import {execFileSync} from 'node:child_process';import {webcrypto,createHash} from 'node:crypto';
+import fs from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';import vm from 'node:vm';import {execFileSync} from 'node:child_process';import {webcrypto,createHash} from 'node:crypto';
 const html=fs.readFileSync(process.argv[2]||'/mnt/data/AgentNetwork-Live-Ultimate-6.0-MAX-Standalone.html','utf8');
 const ref=html.match(/<script id="reference-data" type="application\/json">([\s\S]*?)<\/script>/)[1];
 const js=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
@@ -163,7 +163,7 @@ check('Legacy malformed state rejected before preview','(()=>{try{submit("legacy
 check('Historical random bounty migration is archival; original ledger preserved','(()=>{const s=seed(),b=put(s,"bounties",{title:"legacy fixture",scope:"local-artifact",severity:"HIGH",reward:1,status:"OPEN",authorized:true});const p=receipt(s,"security.hunt",{bounty:b.id}).hash;validateState(migrateWorkspace(s));return b.status==="ARCHIVED SIMULATION"&&b.legacyStatus==="OPEN"&&s.receipts.at(-1).hash===p})()');
 check('Git commit ID matches independent Node crypto fixture','(()=>{const g=gitCommitObject(state,state.repos[0].id,"Fixture","","0");return g.objectId.length===40&&g.body.startsWith("tree ")&&validHex(g.sha256)})()');
 const gitFixture=run('gitCommitObject(state,state.repos[0].id,"Fixture","","0")');
-const gitCliCommit=execFileSync('git',['hash-object','-t','commit','--stdin'],{input:gitFixture.body,encoding:'utf8'}).trim();
+const oracleDir=fs.mkdtempSync(join(tmpdir(),'anl-sha1-oracle-'));let gitCliCommit;try{execFileSync('git',['init','--quiet','--object-format=sha1',oracleDir]);gitCliCommit=execFileSync('git',['hash-object','-t','commit','--stdin'],{cwd:oracleDir,input:gitFixture.body,encoding:'utf8'}).trim()}finally{fs.rmSync(oracleDir,{recursive:true,force:true})}
 check('Git commit parity with actual Git CLI',JSON.stringify(gitCliCommit===gitFixture.objectId));
 check('Git commit byte parity with independent SHA-1',JSON.stringify(gitFixture.objectId===createHash('sha1').update('commit '+Buffer.byteLength(gitFixture.body)+'\x00'+gitFixture.body).digest('hex')));
 check('Git commit form non-mutating and output available','(()=>{const d=digest(state);navigate("git");submit("git-commit-object",{repo:state.repos[0].id,message:"Local test",parent:"",epoch:"0"});return tmp.gitCommit.objectId.length===40&&digest(state)===d})()');
